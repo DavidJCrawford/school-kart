@@ -6,6 +6,29 @@ import { bayPose, sailPoles, type Circle } from './collision';
 import type { Fence } from './fences';
 import { paintBlob, paintChecker, paintDetail, paintGround, paintRoofStripes, paintWindows, rng } from './ground-paint';
 
+/** Copy a canvas into the nearest power-of-two size (phones' GPUs are happiest with these). */
+function toPot(c: HTMLCanvasElement) {
+  const pot = (n: number) => 2 ** Math.round(Math.log2(n));
+  const w = Math.min(pot(c.width), 4096), h = Math.min(pot(c.height), 4096);
+  if (w === c.width && h === c.height) return c;
+  const o = document.createElement('canvas');
+  o.width = w; o.height = h;
+  const x = o.getContext('2d')!;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(c, 0, 0, w, h);
+  c.width = c.height = 1; // free the original's memory
+  return o;
+}
+
+/**
+ * Big painted ground textures: resampled to a power of two and stored as plain bytes
+ * (no sRGB format), because iPhone WebKit can draw large sRGB mipmapped textures black.
+ * Shaders that use one must decode with GROUND_SRGB_DECODE.
+ */
+export const groundTex = (c: HTMLCanvasElement) => tex(toPot(c), { aniso: 8, srgb: false });
+export const GROUND_SRGB_DECODE = /* glsl */`
+  vec3 srgbDecode(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }`;
+
 export const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; aniso?: number } = {}) => {
   const t = new THREE.CanvasTexture(c);
   if (opts.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
@@ -231,21 +254,22 @@ export function buildWorld(track: Track, fences: Fence[]): World {
   scene.add(sun);
 
   // Ground
-  const groundTex = keep(tex(paintGround(track), { aniso: 8 }));
+  const groundMap = keep(groundTex(paintGround(track)));
   const detailTex = keep(tex(paintDetail(), { repeat: true, srgb: false }));
   const gw = WORLD.maxX - WORLD.minX, gh = WORLD.maxZ - WORLD.minZ;
   const groundGeo = keep(new THREE.PlaneGeometry(gw, gh));
   groundGeo.rotateX(-Math.PI / 2);
   groundGeo.translate((WORLD.minX + WORLD.maxX) / 2, 0, (WORLD.minZ + WORLD.maxZ) / 2);
   const groundMat = keep(new THREE.ShaderMaterial({
-    uniforms: { map: { value: groundTex }, detail: { value: detailTex } },
+    uniforms: { map: { value: groundMap }, detail: { value: detailTex } },
     vertexShader: /* glsl */`
       varying vec2 vUv; varying vec2 vW;
       void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
       uniform sampler2D map; uniform sampler2D detail; varying vec2 vUv; varying vec2 vW;
+      ${GROUND_SRGB_DECODE}
       void main() {
-        vec3 base = texture2D(map, vUv).rgb;
+        vec3 base = srgbDecode(texture2D(map, vUv).rgb);
         float d = texture2D(detail, vW / 7.0).r * 0.6 + texture2D(detail, vW / 31.0).r * 0.4;
         gl_FragColor = vec4(base * (0.84 + 0.32 * d), 1.0);
         #include <colorspace_fragment>

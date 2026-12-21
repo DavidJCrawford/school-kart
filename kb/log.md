@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Update**: Phone fixes after the owner's iPhone test: ground textures made iPhone-safe (power of two, shader sRGB decode), page zoom locked and no auto-focus on touch devices, steering buttons left/right only. Phone test suite added (scripts/phone-test.mjs).
 * **Update**: [ADR-005](decisions/adr-005-controls.md) amended: touch controls (d-pad and pedals) on touch-first phones and tablets, landscape only.
 
 ## 2026-12-21

@@ -75,7 +75,8 @@ export class UI {
     this.screen = el;
     this.back = back;
     el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.onClick()));
-    if (focus) requestAnimationFrame(() => (el.querySelector<HTMLElement>('[autofocus]') ?? this.focusables()[0])?.focus({ preventScroll: true }));
+    // phones: never focus automatically (a focused text box opens the keyboard and Safari zooms)
+    if (focus && !document.documentElement.classList.contains('touch')) requestAnimationFrame(() => (el.querySelector<HTMLElement>('[autofocus]') ?? this.focusables()[0])?.focus({ preventScroll: true }));
   }
 
   clear() {
@@ -141,7 +142,8 @@ export class UI {
     });
     el.querySelector('[data-a=back]')?.addEventListener('click', o.onBack);
     this.show(el, o.firstTime ? null : o.onBack);
-    if (!profile.nickname) requestAnimationFrame(() => nick.focus());
+    if (document.documentElement.classList.contains('touch')) { /* phones: no automatic focus (keyboard + zoom) */ }
+    else if (!profile.nickname) requestAnimationFrame(() => nick.focus());
     else requestAnimationFrame(() => el.querySelector<HTMLElement>('[data-a=go]')!.focus());
   }
 
@@ -203,7 +205,7 @@ export class UI {
         <div class="panel">
           <h2>How to play</h2>
           <table class="controls-table">
-            <tr class="touch-only"><td>Touch</td><td>Left thumb: the d-pad steers (▲ also drives, ▼ brakes). Right thumb: Gas, Brake and Drift</td></tr>
+            <tr class="touch-only"><td>Touch</td><td>Left thumb: ◀ ▶ steer (slide across). Right thumb: Gas, Brake and Drift</td></tr>
             <tr><td>Drive</td><td><kbd>↑</kbd> or <kbd>W</kbd> · gamepad <kbd>RT</kbd> / <kbd>A</kbd></td></tr>
             <tr><td>Brake and reverse</td><td><kbd>↓</kbd> or <kbd>S</kbd> · <kbd>LT</kbd> / <kbd>B</kbd></td></tr>
             <tr><td>Steer</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> · left stick</td></tr>

@@ -67,16 +67,16 @@ Stored per device: best total time, best single lap, total races finished. The r
 
 | Action | Keyboard | Gamepad (standard) | Touch (phones and tablets) |
 |--------|----------|--------------------|----------------------------|
-| Accelerate | ↑ / W | RT, A | Gas button, or d-pad ▲ |
-| Brake / reverse | ↓ / S | LT, B | Brake button, or d-pad ▼ |
-| Steer | ← → / A D | Left stick, D-pad | D-pad ◀ ▶ (diagonals work, slide your thumb) |
+| Accelerate | ↑ / W | RT, A | Gas button |
+| Brake / reverse | ↓ / S | LT, B | Brake button |
+| Steer | ← → / A D | Left stick, D-pad | ◀ ▶ buttons (slide your thumb across) |
 | Drift (hold) | Space / Shift | RB, X | Drift button |
 | Reset to track | R | Y | "Back on track" button |
 | Pause | Esc / P | Start | ❚❚ button, or turn the phone upright |
 | Restart race | Backspace (or the HUD button) | Select/Back | HUD Restart button |
 | Mute | M | — |
 
-Touch controls appear only on touch-first devices (CSS `pointer: coarse` and no fine pointer), and only during a race: a d-pad under the left thumb, and Gas (big), Brake and Drift under the right thumb, all multi-touch. The game is landscape only on phones: held upright, a "Turn your phone sideways" screen covers it and a running race pauses. On Android, starting a race asks for full screen and locks landscape. `?touch` / `?notouch` force it on or off for testing.
+Touch controls appear only on touch-first devices (CSS `pointer: coarse` and no fine pointer), and only during a race: two big steering buttons ◀ ▶ under the left thumb (left/right only), and Gas (big), Brake and Drift under the right thumb, all multi-touch. Page zoom is locked on touch devices (viewport `maximum-scale=1`, iOS gesture events, double taps and touch scrolling blocked outside menu panels), and menus never focus a control automatically, so the on-screen keyboard never opens by itself. The game is landscape only on phones: held upright, a "Turn your phone sideways" screen covers it and a running race pauses. On Android, starting a race asks for full screen and locks landscape. `?touch` / `?notouch` force it on or off for testing.
 
 Menus: arrows/Tab to move, Enter/Space to choose, Esc to go back. Gamepad: D-pad/stick to move, A to choose, B to go back.
 

@@ -11,4 +11,4 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T02:00:00Z" }
 
 **Why.** Owner's choice; most Chromebook 311s have no touchscreen.
 
-**Amendment (2026-12-22).** The owner asked for phone play without changing the Chromebook version. Touch controls are added only when the primary pointer is coarse and no fine pointer exists, so a Chromebook with a trackpad (even one with a touchscreen) keeps the keyboard layout untouched. On phones: d-pad (left thumb) for steering with ▲/▼ as gas/brake, Gas/Brake/Drift buttons (right thumb), landscape only with a rotate prompt. Compact menu styles apply only below 500 px tall.
+**Amendment (2026-12-22).** The owner asked for phone play without changing the Chromebook version. Touch controls are added only when the primary pointer is coarse and no fine pointer exists, so a Chromebook with a trackpad (even one with a touchscreen) keeps the keyboard layout untouched. On phones: left/right steering buttons only (left thumb; owner's follow-up the same day), Gas/Brake/Drift buttons (right thumb), landscape only with a rotate prompt. Compact menu styles apply only below 500 px tall.

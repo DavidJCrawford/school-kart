@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, xToPx, zToPy } from './coords';
 import { Surface } from './track';
-import { addBuilding, GeoBuilder, tex } from './world';
+import { addBuilding, GeoBuilder, GROUND_SRGB_DECODE, groundTex, tex } from './world';
 import { blotches, line, offsetLine, paintDetail, paintRoofStripes, paintWindows, poly, rng, speckle } from './ground-paint';
 import {
   BAY_PITCH, BAY_RANGE, EAST_ASPHALT, EAST_BUILDINGS, EAST_CAR_POSES, EAST_ROADS, EAST_TREES, EAST_UV, MAP_ANG, PIZZA, ROUNDABOUT, distToLine, fromUV, inEast,
@@ -124,7 +124,7 @@ export class EastEnd {
   constructor() {
     const keep = <T extends { dispose(): void }>(x: T) => (this.disposables.push(x), x);
     // ground: one quad over the rotated rectangle
-    const groundTex = keep(tex(paintEastGround(), { aniso: 8 }));
+    const groundMap = keep(groundTex(paintEastGround()));
     const detailTex = keep(tex(paintDetail(), { repeat: true, srgb: false }));
     const cs = [fromUV(EAST_UV.u0, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v1), fromUV(EAST_UV.u0, EAST_UV.v1)].map(pxToWorld);
     const g = keep(new THREE.BufferGeometry());
@@ -133,14 +133,15 @@ export class EastEnd {
     g.setIndex([0, 2, 1, 0, 3, 2]);
     g.computeBoundingSphere();
     this.groundMat = keep(new THREE.ShaderMaterial({
-      uniforms: { map: { value: groundTex }, detail: { value: detailTex }, opacity: { value: 0 } },
+      uniforms: { map: { value: groundMap }, detail: { value: detailTex }, opacity: { value: 0 } },
       vertexShader: /* glsl */`
         varying vec2 vUv; varying vec2 vW;
         void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */`
         uniform sampler2D map; uniform sampler2D detail; uniform float opacity; varying vec2 vUv; varying vec2 vW;
+        ${GROUND_SRGB_DECODE}
         void main() {
-          vec3 base = texture2D(map, vUv).rgb;
+          vec3 base = srgbDecode(texture2D(map, vUv).rgb);
           float d = texture2D(detail, vW / 7.0).r * 0.6 + texture2D(detail, vW / 31.0).r * 0.4;
           gl_FragColor = vec4(base * (0.84 + 0.32 * d), opacity);
           #include <colorspace_fragment>

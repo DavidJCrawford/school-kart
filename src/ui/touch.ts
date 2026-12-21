@@ -1,7 +1,6 @@
 /**
- * On-screen touch controls for phones and tablets: a d-pad under the left thumb
- * (left/right steer, up accelerates, down brakes; diagonals work) and Gas, Brake and Drift
- * buttons under the right thumb. Only built on touch-first devices, so the keyboard
+ * On-screen touch controls for phones and tablets: a left/right d-pad under the left thumb
+ * (slide between the halves) and Gas, Brake and Drift buttons under the right thumb. Only built on touch-first devices, so the keyboard
  * Chromebook layout is untouched.
  */
 import type { Input } from '../game/input';
@@ -18,7 +17,7 @@ type Role = 'pad' | 'gas' | 'brake' | 'drift';
 export class TouchControls {
   readonly el: HTMLElement;
   private pad: HTMLElement;
-  private dirs: Record<'up' | 'down' | 'left' | 'right', HTMLElement>;
+  private dirs: Record<'left' | 'right', HTMLElement>;
   /** active pointers: which control each finger is on (and, for the d-pad, where) */
   private fingers = new Map<number, { role: Role; x: number; y: number }>();
   private shown = false;
@@ -29,7 +28,7 @@ export class TouchControls {
     tpl.innerHTML = `
       <div class="touchpad" hidden>
         <div class="dpad" data-role="pad">
-          <i class="dir up">▲</i><i class="dir left">◀</i><i class="dir right">▶</i><i class="dir down">▼</i>
+          <i class="dir left">◀</i><i class="dir right">▶</i>
         </div>
         <div class="tmenu">
           <button class="tsmall" data-act="reset" tabindex="-1">Back on track</button>
@@ -44,7 +43,13 @@ export class TouchControls {
     this.el = tpl.content.firstElementChild as HTMLElement;
     this.pad = this.el.querySelector('.dpad')!;
     const q = (c: string) => this.el.querySelector<HTMLElement>(`.dir.${c}`)!;
-    this.dirs = { up: q('up'), down: q('down'), left: q('left'), right: q('right') };
+    this.dirs = { left: q('left'), right: q('right') };
+    lockPageZoom();
+    // Stop Safari/Chrome treating holds, double taps and swipes on the controls as page
+    // gestures (zoom, text magnifier, scrolling). Pointer events still arrive.
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
+      this.el.addEventListener(type, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    }
 
     const roleAt = (t: EventTarget | null) => (t as HTMLElement | null)?.closest<HTMLElement>('[data-role]')?.dataset.role as Role | undefined;
     this.el.addEventListener('pointerdown', e => {
@@ -67,7 +72,8 @@ export class TouchControls {
     this.el.addEventListener('pointercancel', up);
     this.el.addEventListener('contextmenu', e => e.preventDefault());
     for (const b of this.el.querySelectorAll<HTMLElement>('[data-act]')) {
-      b.addEventListener('click', () => this.input.emitGame(b.dataset.act as 'reset' | 'pause'));
+      // pointerup, not click: the touchstart handler above suppresses clicks
+      b.addEventListener('pointerup', () => this.input.emitGame(b.dataset.act as 'reset' | 'pause'));
     }
     document.body.append(this.el);
   }
@@ -83,29 +89,45 @@ export class TouchControls {
   /** Work out the controls from every finger that is down. */
   private apply() {
     let throttle = 0, brake = 0, steer = 0, drift = false;
-    const lit = { up: false, down: false, left: false, right: false };
+    const lit = { left: false, right: false };
     for (const f of this.fingers.values()) {
       if (f.role === 'gas') throttle = 1;
       else if (f.role === 'brake') brake = 1;
       else if (f.role === 'drift') drift = true;
       else {
-        // d-pad: eight sectors around its centre, with a small dead zone
+        // d-pad: left or right half (small dead zone in the middle); the thumb can slide across
         const r = this.pad.getBoundingClientRect();
-        const dx = f.x - (r.left + r.width / 2), dy = f.y - (r.top + r.height / 2);
-        if (Math.hypot(dx, dy) < r.width * 0.12) continue;
-        const a = Math.atan2(dy, dx), s = Math.PI / 8; // 22.5 degrees
-        if (Math.abs(a) < 3 * s) { steer = 1; lit.right = true; }
-        if (Math.abs(a) > 5 * s) { steer = -1; lit.left = true; }
-        if (a < -s && a > -7 * s) { throttle = 1; lit.up = true; }
-        if (a > s && a < 7 * s) { brake = 1; lit.down = true; }
+        const dx = f.x - (r.left + r.width / 2);
+        if (Math.abs(dx) < r.width * 0.06) continue;
+        if (dx > 0) { steer = 1; lit.right = true; } else { steer = -1; lit.left = true; }
       }
     }
     Object.assign(this.input.touch, { throttle, brake, steer, drift });
     for (const k of Object.keys(lit) as (keyof typeof lit)[]) this.dirs[k].classList.toggle('on', lit[k]);
-    for (const [role, on] of [['gas', throttle && !lit.up], ['brake', brake && !lit.down], ['drift', drift]] as const) {
+    for (const [role, on] of [['gas', throttle], ['brake', brake], ['drift', drift]] as const) {
       this.el.querySelector(`.tbtn.${role}`)!.classList.toggle('on', !!on);
     }
   }
+}
+
+/**
+ * Touch devices: no page zoom. iPhone Safari zooms on double taps and pinches and can stay
+ * zoomed after the keyboard closes, which pushes the controls off screen.
+ */
+function lockPageZoom() {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+  if (meta) meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) {
+    document.addEventListener(type, e => e.preventDefault(), { passive: false });
+  }
+  // no pinch or page scrolling anywhere, except inside scrollable menu panels
+  document.addEventListener('touchmove', e => {
+    if (e.cancelable && (e.touches.length > 1 || !(e.target as HTMLElement).closest?.('.panel, .screen.scrim'))) e.preventDefault();
+  }, { passive: false });
+  // if the page did get zoomed or scrolled (e.g. by the on-screen keyboard), put it back
+  const settle = () => { if (scrollX || scrollY) scrollTo(0, 0); };
+  visualViewport?.addEventListener('resize', settle);
+  document.addEventListener('focusout', () => setTimeout(settle, 50));
 }
 
 /** Ask to turn the phone sideways while it is upright. */

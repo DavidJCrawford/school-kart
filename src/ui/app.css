@@ -178,15 +178,16 @@ kbd { display: inline-block; min-width: 26px; text-align: center; font: 700 13px
 /* ---------- Touch (phones and tablets only: html.touch is set on touch-first devices) ---------- */
 .touch-only { display: none; }
 html.touch .touch-only { display: table-row; }
-html.touch, html.touch body { touch-action: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+html.touch, html.touch body { touch-action: none; -webkit-touch-callout: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html.touch *:not(input) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.touch .panel, html.touch .screen.scrim { touch-action: pan-y; }
+html.touch .field { font-size: max(16px, 1em); }
 .touchpad { position: fixed; inset: 0; z-index: 2; pointer-events: none; --safe-l: max(env(safe-area-inset-left), 0px); --safe-r: max(env(safe-area-inset-right), 0px); }
 .touchpad[hidden] { display: none; }
 .touchpad > * { pointer-events: auto; touch-action: none; }
-.dpad { position: absolute; left: calc(var(--safe-l) + 20px); bottom: 18px; width: min(40vh, 176px); aspect-ratio: 1; border-radius: 50%; background: oklch(24% 0.06 265 / 0.35); border: 3px solid oklch(98% 0.01 90 / 0.5); }
-.dpad .dir { position: absolute; width: 36%; height: 36%; display: grid; place-items: center; font-style: normal; font-size: min(5vh, 22px); color: var(--ink); background: oklch(98% 0.01 90 / 0.85); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); transition: background-color 80ms, transform 80ms; }
-.dpad .up { left: 32%; top: 2%; } .dpad .down { left: 32%; bottom: 2%; }
-.dpad .left { left: 2%; top: 32%; } .dpad .right { right: 2%; top: 32%; }
-.dpad .dir.on { background: var(--yellow); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.dpad { position: absolute; left: calc(var(--safe-l) + 18px); bottom: 18px; width: min(56vh, 30vw, 220px); height: min(28vh, 108px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dpad .dir { display: grid; place-items: center; font-style: normal; font-size: min(7vh, 30px); color: var(--ink); background: oklch(98% 0.01 90 / 0.85); border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 4px 0 var(--ink); transition: background-color 80ms, transform 80ms; }
+.dpad .dir.on { background: var(--yellow); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .pedals { position: absolute; right: calc(var(--safe-r) + 18px); bottom: 18px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 12px; align-items: end; }
 .tbtn { appearance: none; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 4px 0 var(--ink); font: 800 16px var(--font-display); font-stretch: 90%; color: var(--ink); background: oklch(98% 0.01 90 / 0.88); display: grid; place-items: center; padding: 0; -webkit-tap-highlight-color: transparent; transition: transform 80ms, background-color 80ms; }
 .tbtn.on { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
@@ -204,7 +205,7 @@ html.touch, html.touch body { touch-action: none; -webkit-touch-callout: none; o
 html.touch .hud .restart .key, html.touch .btn .key { display: none; }
 html.touch .hud .tl { left: calc(max(env(safe-area-inset-left), 0px) + 16px); }
 html.touch .hud .bl { left: 50%; bottom: auto; top: 50%; display: none; }
-html.touch .hud .br { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: min(30vw, 200px); }
+html.touch .hud .br { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: min(24vw, 180px); }
 html.touch .hud .tr { right: calc(max(env(safe-area-inset-right), 0px) + 16px); }
 html.touch .hud .speed-num { text-align: center; font-size: 26px; }
 
@@ -262,4 +263,15 @@ html.touch .hud .speed-num { text-align: center; font-size: 26px; }
   .colours { gap: 8px; }
   .controls-table { font-size: 14px; }
   .controls-table td { padding: 4px 0; }
+}
+
+/* Very short phones (iPhone SE landscape, 320 px) */
+@media (max-height: 340px) {
+  .panel h2 { font-size: 22px; margin-bottom: 6px; }
+  .panel.picker { padding: 8px 14px; }
+  .vcard img { aspect-ratio: 28 / 8; }
+  .vcard .stats { font-size: 10px; }
+  .colour { width: 32px; height: 32px; }
+  .btn { height: 38px; font-size: 16px; }
+  .title .wordmark { font-size: 44px; }
 }
