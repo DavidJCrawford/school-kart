@@ -1,0 +1,386 @@
+import '@fontsource-variable/bricolage-grotesque/standard.css';
+import '@fontsource-variable/figtree';
+import './ui/app.css';
+import * as THREE from 'three';
+import { Track, Surface } from './game/track';
+import { Colliders } from './game/collision';
+import { buildWorld } from './game/world';
+import { DT, Kart, type Controls } from './game/physics';
+import { makeKart, kartById, type KartView } from './game/kart-model';
+import { Particles, SkidMarks } from './game/effects';
+import { CameraRig, FOV } from './game/camera-rig';
+import { Input } from './game/input';
+import { Sfx } from './game/audio';
+import { AdaptiveQuality } from './game/quality';
+import { Race, GO_TICK, LAPS } from './game/race';
+import { Hud, UI, type ResultsData } from './ui/ui';
+import { store, type Profile } from './storage';
+import { renderShareCard, shareText } from './share/share-card';
+import { canNativeShare, copyPicture, fileFor, nativeShare, openEmail, openWhatsApp, savePicture } from './share/share';
+import { fmt } from './game/race';
+import { startDebug } from './debug';
+
+const params = new URLSearchParams(location.search);
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+
+// ---------- Setup ----------
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+renderer.setSize(innerWidth, innerHeight);
+const quality = new AdaptiveQuality(renderer);
+
+const track = new Track();
+const world = buildWorld(track);
+const colliders = new Colliders(track, world.extraColliders);
+const scene = world.scene;
+const rig = new CameraRig(innerWidth / innerHeight);
+const particles = new Particles();
+const skids = new SkidMarks();
+scene.add(particles.points, skids.mesh);
+particles.setScale(innerHeight * quality.ratio, FOV);
+
+const input = new Input();
+const sfx = new Sfx();
+const ui = new UI(input);
+ui.onClick = () => sfx.ui();
+
+let profile: Profile = store.profile();
+sfx.setMuted(profile.muted);
+
+const kart = new Kart();
+let kartView: KartView;
+let ghostView: KartView;
+function buildKartViews() {
+  if (kartView) { scene.remove(kartView.root); kartView.dispose(); }
+  if (ghostView) { scene.remove(ghostView.root); ghostView.dispose(); }
+  const style = kartById(profile.kart);
+  kartView = makeKart(style);
+  ghostView = makeKart(style, true);
+  ghostView.root.visible = false;
+  scene.add(kartView.root, ghostView.root);
+}
+buildKartViews();
+
+const gridPose = () => {
+  const m = track.count;
+  const s = track.samples[m - 6];
+  return { x: s.x, z: s.z, heading: Math.atan2(s.tz, s.tx) };
+};
+{ const p = gridPose(); kart.place(p.x, p.z, p.heading); }
+
+if (params.has('debug') || params.has('stats') || params.has('map')) startDebug({ scene, track, colliders, renderer, quality, params });
+
+// ---------- State ----------
+type Mode = 'menu' | 'race' | 'paused' | 'results';
+let mode: Mode = 'menu';
+let race: Race | null = null;
+let hud: Hud | null = null;
+let finishAt = 0;
+let captureFrame = false;
+let frameCopy: HTMLCanvasElement | null = null;
+let lastResults: ResultsData | null = null;
+const ctl: Controls = { throttle: 0, brake: 0, steer: 0, drift: false };
+let lastCharge = 0;
+
+function setLamps(n: number, go = false) {
+  world.gantryLamps.forEach((m, i) => {
+    m.emissive.setHex(go ? 0x2bd96b : i < n ? 0xff3322 : 0x000000);
+    m.color.setHex(go ? 0x2bd96b : i < n ? 0xff3322 : 0x222831);
+  });
+}
+
+function toTitle() {
+  mode = 'menu';
+  race = null;
+  hud?.destroy(); hud = null;
+  setLamps(0);
+  ghostView.root.visible = false;
+  const p = gridPose(); kart.place(p.x, p.z, p.heading);
+  ui.title({
+    best: store.best(),
+    returning: !!profile.nickname,
+    onRace: () => { sfx.unlock(); profile.nickname ? startRace() : toGarage(true); },
+    onGarage: () => { sfx.unlock(); toGarage(false); },
+    onHelp: () => ui.help(toTitle),
+  });
+}
+
+function toGarage(firstTime: boolean) {
+  mode = 'menu';
+  hud?.destroy(); hud = null;
+  ui.garage(profile, {
+    firstTime,
+    onBack: toTitle,
+    onDone: p => {
+      const kartChanged = p.kart !== profile.kart;
+      profile = p;
+      store.saveProfile(profile);
+      sfx.setMuted(profile.muted);
+      if (kartChanged) buildKartViews();
+      startRace();
+    },
+  });
+}
+
+function startRace() {
+  sfx.unlock();
+  ui.clear();
+  hud?.destroy();
+  hud = new Hud(track, hex(kartById(profile.kart).body));
+  ui.root.append(hud.el);
+  const p = gridPose();
+  kart.place(p.x, p.z, p.heading);
+  rig.snap(p.x, p.z);
+  particles.clear(); skids.clear();
+  setLamps(0);
+  const best = store.best();
+  const ghost = profile.ghost ? store.ghost() : null;
+  ghostView.root.visible = !!ghost;
+  race = new Race(track, kart, ghost, ghost && best ? best.lapTicks : null, {
+    lamp: n => { setLamps(n); sfx.beep(); hud?.big(String(4 - n), false, 700); },
+    go: () => { setLamps(3, true); sfx.beep(true); hud?.big('Go!', true, 700); if (kart.boostTime > 0) { sfx.boost(); hud?.banner('Perfect start!', false, 1200); } },
+    lap: (i, _t, delta) => {
+      sfx.lap();
+      if (delta != null) hud?.delta(delta);
+      if (i + 1 === LAPS - 1) hud?.banner('Final lap!', false, 1500);
+    },
+    finish: onFinish,
+  });
+  mode = 'race';
+  acc = 0;
+}
+
+function onFinish() {
+  if (!race) return;
+  sfx.fanfare();
+  hud?.big('Finish!', true, 1600);
+  setLamps(3, true);
+  finishAt = performance.now();
+  frameCopy = null;
+  const total = race.raceTicks;
+  const laps = race.lapTicks.slice();
+  const prev = store.best();
+  const bestLap = Math.min(...laps);
+  const newBestRace = !prev || total < prev.totalTicks;
+  const newBestLap = !prev || bestLap < prev.bestLapTicks;
+  store.saveBest({
+    totalTicks: newBestRace ? total : prev!.totalTicks,
+    lapTicks: newBestRace ? laps : prev!.lapTicks,
+    bestLapTicks: newBestLap ? bestLap : prev!.bestLapTicks,
+    races: (prev?.races ?? 0) + 1,
+    date: newBestRace ? new Date().toISOString() : prev!.date,
+  });
+  if (newBestRace) store.saveGhost(race.recording());
+  lastResults = {
+    nickname: profile.nickname, kartName: kartById(profile.kart).name, totalTicks: total, lapTicks: laps,
+    newBestRace, newBestLap, previousBest: prev?.totalTicks ?? null,
+  };
+}
+
+function showResults() {
+  if (!lastResults) return;
+  mode = 'results';
+  hud?.destroy(); hud = null;
+  ui.results(lastResults, { onShare: openShare, onAgain: startRace, onGarage: () => toGarage(false) });
+}
+
+let shareUrl: string | null = null;
+async function openShare() {
+  if (!lastResults || !frameCopy) return;
+  const d = lastResults;
+  const blob = await renderShareCard(frameCopy, d, hex(kartById(profile.kart).body));
+  const name = `school-kart-${fmt(d.totalTicks).replace(/[:.]/g, '-')}.png`;
+  const file = fileFor(blob, name);
+  const text = shareText(d);
+  if (shareUrl) URL.revokeObjectURL(shareUrl);
+  shareUrl = URL.createObjectURL(blob);
+  ui.share({
+    imageUrl: shareUrl,
+    canNative: canNativeShare(file),
+    onNative: () => nativeShare(file, text),
+    onWhatsApp: async () => openWhatsApp(blob, name, text),
+    onEmail: async () => openEmail(blob, name, text),
+    onSave: async () => savePicture(blob, name),
+    onCopy: () => copyPicture(blob),
+    onBack: showResults,
+  });
+}
+
+function pause() {
+  if (mode !== 'race') return;
+  mode = 'paused';
+  sfx.engine(false, 0, 0, 0, false);
+  ui.pause({
+    onResume: () => { ui.clear(); mode = 'race'; acc = 0; },
+    onRestart: startRace,
+    onQuit: toTitle,
+  });
+}
+
+input.onGame(a => {
+  if (a === 'mute') { profile.muted = !profile.muted; store.saveProfile(profile); sfx.setMuted(profile.muted); return; }
+  if (mode === 'race' && race) {
+    if (a === 'pause') pause();
+    else if (a === 'restart') startRace();
+    else if (a === 'reset' && race.phase === 'racing') {
+      const p = race.resetPose();
+      kart.place(p.x, p.z, p.heading);
+      skids.add(0, null, 0); skids.add(1, null, 0);
+    }
+  } else if (mode === 'paused' && a === 'pause') {
+    ui.clear(); mode = 'race'; acc = 0;
+  }
+});
+
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  rig.resize(innerWidth / innerHeight);
+});
+let autoPause = !params.has('test');
+document.addEventListener('visibilitychange', () => { if (document.hidden && autoPause) pause(); });
+
+// ---------- Loop ----------
+let acc = 0;
+let last = performance.now();
+let time = 0;
+const tmpV = { x: 0, z: 0 };
+
+function wheelWorld(lx: number, lz: number, out: { x: number; z: number }) {
+  const c = Math.cos(kart.heading), s = Math.sin(kart.heading);
+  out.x = kart.x + lx * c - lz * s;
+  out.z = kart.z + lx * s + lz * c;
+  return out;
+}
+
+function effects(dt: number) {
+  const sp = kart.speed;
+  const onDirt = kart.surface === Surface.Dirt, onGrass = kart.surface === Surface.Grass;
+  const sliding = kart.drifting || kart.slip > 0.45;
+  for (const side of [0, 1] as const) {
+    const w = wheelWorld(-0.95, side ? 1.0 : -1.0, tmpV);
+    if (sliding && sp > 5 && !onGrass) skids.add(side, w, onDirt ? 0.6 : 0.9);
+    else skids.add(side, null, 0);
+    const rate = dt * 60;
+    if ((onDirt || onGrass) && sp > 4 && Math.random() < rate * (onDirt ? 0.9 : 0.4)) {
+      particles.emit(w.x, 0.4, w.z, -kart.vx * 0.15 + (Math.random() - 0.5) * 2, 1.2 + Math.random(), -kart.vz * 0.15 + (Math.random() - 0.5) * 2, onDirt ? 0xc8a27a : 0x9cc27a, 1.4, 0.9, 3);
+    } else if (sliding && sp > 6 && Math.random() < rate * 0.6) {
+      particles.emit(w.x, 0.3, w.z, (Math.random() - 0.5) * 1.5, 1.0, (Math.random() - 0.5) * 1.5, 0xe9ecf2, 1.1, 0.7, 2.6);
+    }
+    if (kart.drifting && kart.charge > 0 && Math.random() < rate * 0.8) {
+      particles.emit(w.x, 0.3, w.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 2, (Math.random() - 0.5) * 4, kart.charge === 2 ? 0xff9a2e : 0x4fa8ff, 0.45, 0.3, 0);
+    }
+  }
+  if (kart.boostTime > 0 && Math.random() < dt * 40) {
+    const w = wheelWorld(-1.6, 0, tmpV);
+    particles.emit(w.x, 0.7, w.z, -kart.vx * 0.2, 0.5, -kart.vz * 0.2, 0xffd23f, 0.9, 0.35, 1);
+  }
+  particles.update(dt);
+}
+
+function poseKartView(v: KartView, x: number, z: number, heading: number) {
+  v.root.position.set(x, 0, z);
+  v.root.rotation.y = -heading;
+}
+
+let autopilot = false;
+function simStep() {
+  if (!race) return;
+  input.controls(ctl);
+  if (autopilot) autoDrive(ctl);
+  if (race.phase === 'countdown') { ctl.throttle = ctl.brake = ctl.steer = 0; ctl.drift = false; }
+  if (race.phase === 'finished') { ctl.throttle = 0; ctl.brake = 0.35; ctl.drift = false; }
+  race.step(input.throttleHeld || (autopilot && race.tick > GO_TICK - 20));
+  kart.step(ctl, track, colliders);
+  if (kart.hitSpeed > 3) { sfx.bump(kart.hitSpeed); rig.bump(kart.hitSpeed); }
+}
+
+/** Dev/test autopilot: chase a point ahead on the centreline. */
+function autoDrive(c: Controls) {
+  if (!race) return;
+  const m = track.count;
+  const look = Math.round(6 + kart.speed * 0.45);
+  const t = track.samples[(race.progressIdx + look) % m];
+  const want = Math.atan2(t.z - kart.z, t.x - kart.x);
+  let d = want - kart.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+  c.steer = Math.max(-1, Math.min(1, d * 2.2));
+  const k = Math.abs(track.samples[(race.progressIdx + look + 6) % m].curv);
+  const target = k > 1 / 15 ? 13 : k > 1 / 30 ? 18 : 30;
+  c.throttle = kart.speed < target ? 1 : 0;
+  c.brake = kart.speed > target + 3 ? 1 : 0;
+  c.drift = false;
+}
+
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  const rawMs = now - last;
+  const dt = Math.max(0, Math.min(0.1, rawMs / 1000));
+  last = Math.max(last, now);
+  time += dt;
+  quality.frame(rawMs);
+  input.poll();
+
+  if ((mode === 'race') && race) {
+    acc += dt;
+    let steps = 0;
+    while (acc >= DT && steps < 8) {
+      simStep();
+      acc -= DT;
+      steps++;
+    }
+    if (steps === 8) acc = 0;
+    if (kart.charge === 0 && lastCharge > 0 && kart.boostTime > 0) sfx.boost();
+    lastCharge = kart.charge;
+    const a = acc / DT;
+    const x = kart.px + (kart.x - kart.px) * a, z = kart.pz + (kart.z - kart.pz) * a;
+    let dh = kart.heading - kart.ph; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    poseKartView(kartView, x, z, kart.ph + dh * a);
+    const g = race.ghostPose(a);
+    ghostView.root.visible = !!g && profile.ghost;
+    if (g) poseKartView(ghostView, g.x, g.z, g.heading);
+    rig.follow(x, z, kart.vx, kart.vz, kart.speed, dt);
+    sfx.engine(true, kart.speed, ctl.throttle, kart.slip, kart.boostTime > 0);
+    hud?.update({
+      lap: race.lap, ticks: race.raceTicks,
+      bestLap: (() => { const b = store.best()?.bestLapTicks ?? null; const cur = race.lapTicks.length ? Math.min(...race.lapTicks) : null; return b == null ? cur : cur == null ? b : Math.min(b, cur); })(),
+      speed: kart.speed, charge: kart.drifting ? kart.charge : 0, boosting: kart.boostTime > 0,
+      kart: { x, z }, ghost: g,
+    });
+    if (race.phase === 'racing') hud?.banner(race.wrongWay ? 'Wrong way!' : null, true, 0);
+    if (race.phase === 'countdown' && race.tick < GO_TICK) { /* waiting */ }
+    // grab the share-card frame once the kart has rolled clear of the gantry
+    if (race.phase === 'finished' && finishAt && !frameCopy && now - finishAt > 900) captureFrame = true;
+    if (race.phase === 'finished' && finishAt && now - finishAt > 1800) { finishAt = 0; sfx.engine(false, 0, 0, 0, false); showResults(); }
+  } else if (mode === 'menu') {
+    rig.flyover(time);
+    poseKartView(kartView, kart.x, kart.z, kart.heading);
+  }
+
+  // kart body animation
+  const speed = kart.speed;
+  kartView.body.rotation.x = -kart.steerVis * Math.min(1, speed / 20) * 0.07;
+  kartView.frontWheels.forEach(w => (w.rotation.y = -kart.steerVis * 0.45));
+  kartView.wheels.forEach(w => (w.rotation.z -= (kart.forwardSpeed * dt) / 0.42));
+
+  if (mode === 'race') effects(dt); else particles.update(dt);
+
+  renderer.render(scene, rig.camera);
+  if (captureFrame) {
+    captureFrame = false;
+    frameCopy = document.createElement('canvas');
+    frameCopy.width = canvas.width; frameCopy.height = canvas.height;
+    frameCopy.getContext('2d')!.drawImage(canvas, 0, 0);
+  }
+}
+
+toTitle();
+requestAnimationFrame(frame);
+
+// Expose for debugging in dev
+if (import.meta.env.DEV || params.has('test')) Object.assign(window, {
+  kart, track, race: () => race, renderer, scene, rig, startRace,
+  setAutopilot: (on: boolean) => (autopilot = on),
+  /** run the simulation synchronously for n seconds (tests: hidden tabs throttle rAF) */
+  frame: (n = 1) => { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },
+  noAutoPause: () => (autoPause = false),
+  ff: (sec: number) => { for (let i = 0; i < sec * 120; i++) simStep(); },
+});

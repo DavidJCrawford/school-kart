@@ -1,0 +1,34 @@
+/** Versioned localStorage. Bump VERSION when physics or the track change. */
+const VERSION = 'v1';
+const key = (k: string) => `schoolkart.${VERSION}.${k}`;
+
+export interface Profile { nickname: string; kart: string; ghost: boolean; muted: boolean; seenHelp: boolean }
+export interface Best { totalTicks: number; lapTicks: number[]; bestLapTicks: number; races: number; date: string }
+
+const read = <T>(k: string, fallback: T): T => {
+  try { const v = localStorage.getItem(key(k)); return v ? { ...fallback, ...JSON.parse(v) } : fallback; } catch { return fallback; }
+};
+const write = (k: string, v: unknown) => { try { localStorage.setItem(key(k), JSON.stringify(v)); } catch { /* storage full or blocked */ } };
+
+export const store = {
+  profile: (): Profile => read('profile', { nickname: '', kart: 'rocket', ghost: true, muted: false, seenHelp: false }),
+  saveProfile: (p: Profile) => write('profile', p),
+  best: (): Best | null => { const b = read<Best | null>('best', null); return b && b.totalTicks ? b : null; },
+  saveBest: (b: Best) => write('best', b),
+  ghost(): Float32Array | null {
+    try {
+      const s = localStorage.getItem(key('ghost'));
+      if (!s) return null;
+      const bin = atob(s);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Float32Array(bytes.buffer);
+    } catch { return null; }
+  },
+  saveGhost(g: Float32Array) {
+    const bytes = new Uint8Array(g.buffer, g.byteOffset, g.byteLength);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    try { localStorage.setItem(key('ghost'), btoa(bin)); } catch { /* ignore */ }
+  },
+};

@@ -1,0 +1,44 @@
+---
+okf_version: "0.3"
+title: School Kart knowledge base
+description: Everything we know about School Kart (the site, the players, the target hardware, the tech and the decisions). Read it before changing the game or the specs.
+license: MIT
+---
+
+# Project
+
+* [Project overview](project/overview.md) - What School Kart is, who it is for and what "done" means for v1.
+* [Audience and privacy](project/audience-and-privacy.md) - Players are intermediate-school kids; rules that follow from that.
+* [Open questions](project/open-questions.md) - Things we have assumed and would like confirmed.
+
+# Site
+
+* [Fairfield Intermediate site](site/fairfield-intermediate.md) - The real school the track is set in, and how we use its identity.
+* [Reference image and map coordinates](site/reference-image.md) - How the satellite reference maps to game world metres.
+* [Buildings and landmarks](site/buildings.md) - Each building and landmark, measured from the reference image.
+* [Track route](site/track-route.md) - The lap, sector by sector, from the front carpark and back.
+
+# Platform
+
+* [Acer Chromebook 311](platform/acer-chromebook-311.md) - The target device and the performance budget it implies.
+* [Sharing on ChromeOS](platform/sharing-on-chromeos.md) - How Web Share, WhatsApp, email and Messenger Kids behave from a web page.
+* [GitHub Pages hosting](platform/github-pages.md) - How the game is built and deployed.
+
+# Tech
+
+* [three.js rendering approach](tech/threejs-rendering.md) - Scene structure, draw-call budget and the tricks we use to look 3D cheaply.
+* [Arcade kart physics](tech/kart-physics.md) - The handling model and its tuning constants.
+* [Ghost replays](tech/ghost-replays.md) - How personal-best ghosts are recorded and stored.
+
+# Design
+
+* [Genre reference: top-down micro racers](design/genre-micro-racers.md) - What makes the genre feel right.
+* [Design principles](design/design-principles.md) - The quality bar (impeccable.style) and how we apply it to a playful game UI.
+
+# Decisions
+
+* [ADR-001 Vite + TypeScript + three.js](decisions/adr-001-stack.md) - Stack choice.
+* [ADR-002 No satellite imagery in the game](decisions/adr-002-no-satellite-imagery.md) - Why the world is modelled, not photographed.
+* [ADR-003 Fixed top-down camera](decisions/adr-003-fixed-camera.md) - Camera does not rotate with the kart.
+* [ADR-004 Share card rendered on a 2D canvas](decisions/adr-004-share-card.md) - How the "screenshot" for sharing is made.
+* [ADR-005 Keyboard and gamepad only](decisions/adr-005-controls.md) - Input scope for v1.
