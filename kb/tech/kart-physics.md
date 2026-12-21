@@ -29,7 +29,7 @@ Stats are 1-5; 4 is neutral. Each point changes top speed by 3.5 %, acceleration
 | Vehicle | Speed | Accel | Grip |
 |---------|-------|-------|------|
 | F1 Racer | 5 | 3 | 4 |
-| Electric | 3 | 5 | 4 |
+| Tesla | 3 | 5 | 4 |
 | Mini Truck | 4 | 4 | 3 |
 
 With the cautious autopilot all three lap within about a second of each other (59-60 s).

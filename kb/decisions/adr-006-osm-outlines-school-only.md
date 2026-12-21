@@ -10,7 +10,7 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T09:00:00Z" }
 
 **Decision.**
 1. Building footprints, the school boundary and parking bays are **OpenStreetMap** data (ODbL), credited in the README and the How to play screen. Everything OSM lacks is traced by hand from the registered satellite mosaic (kept local, see ADR-002).
-2. Only the school rectangle, the driveway and the Clarkin Rd strip in front are modelled. Everything else is a plain hedge green, so the school's shape reads at a glance.
+2. Only the school rectangle, the driveway and the Clarkin Rd strip in front are modelled. Everything else is a plain hedge green, so the school's shape reads at a glance. *Amended 2026-12-21:* the owner asked for the visible map to be a perfect rectangle. It is now one rectangle square to the school, from the north fence to past Clarkin Rd, between the school's west and east fences (`MAP_RECT`); everything inside it is shown, with invisible walls along its edges.
 3. The lap is **marked, not paved**: a faint tint, dashed chalk edge lines and orange knock-over cones on the real surfaces; a worn dirt band only on the field.
 4. The game opens on a zoomed-out view of the whole school so players learn the layout, then swoops down to the kart at race start.
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Track } from './game/track';
 import type { Colliders } from './game/collision';
 import type { AdaptiveQuality } from './game/quality';
-import { WORLD } from './game/coords';
+import { MOSAIC_FRAME, pxToX, pxToZ } from './game/coords';
 
 /** ?debug: centreline, checkpoints, colliders. ?stats: perf overlay. ?map (dev): reference image overlay. */
 export function startDebug(o: { scene: THREE.Scene; track: Track; colliders: Colliders; renderer: THREE.WebGLRenderer; quality: AdaptiveQuality; params: URLSearchParams }) {
@@ -31,10 +31,11 @@ export function startDebug(o: { scene: THREE.Scene; track: Track; colliders: Col
   if (params.has('map') && import.meta.env.DEV) {
     new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/site-mosaic.webp`, t => {
       t.colorSpace = THREE.SRGBColorSpace;
-      const g = new THREE.PlaneGeometry(WORLD.maxX - WORLD.minX, WORLD.maxZ - WORLD.minZ);
+      const mf = MOSAIC_FRAME;
+      const g = new THREE.PlaneGeometry(pxToX(mf.maxX) - pxToX(mf.minX), pxToZ(mf.maxY) - pxToZ(mf.minY));
       g.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: Number(params.get('map')) || 0.5, depthWrite: false }));
-      m.position.set((WORLD.minX + WORLD.maxX) / 2, 0.2, (WORLD.minZ + WORLD.maxZ) / 2);
+      m.position.set((pxToX(mf.minX) + pxToX(mf.maxX)) / 2, 0.2, (pxToZ(mf.minY) + pxToZ(mf.maxY)) / 2);
       m.renderOrder = 10;
       scene.add(m);
     });

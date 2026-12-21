@@ -16,8 +16,11 @@ export const zToPy = (z: number) => z / M_PER_PX + ORIGIN_PX.y;
 export interface V2 { x: number; z: number }
 export const pxToWorld = (p: Px): V2 => ({ x: pxToX(p[0]), z: pxToZ(p[1]) });
 
-/** The mapped frame in site px (covers the school, the driveway and Clarkin Rd). */
-export const SITE = { minX: -450, maxX: 2150, minY: -1000, maxY: 1880 } as const;
+/** The mapped frame in site px (an axis-aligned box around the map rectangle). */
+export const SITE = { minX: -450, maxX: 2150, minY: -1000, maxY: 1950 } as const;
+
+/** The frame the local satellite mosaic (reference/site-mosaic.webp, dev only) covers. */
+export const MOSAIC_FRAME = { minX: -450, maxX: 2150, minY: -1000, maxY: 1880 } as const;
 
 /** World bounds of the mapped frame. */
 export const WORLD = {

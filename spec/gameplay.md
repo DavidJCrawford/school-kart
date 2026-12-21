@@ -23,10 +23,16 @@ Picked before every race, with one of six colours. Three stats, 1-5:
 | Vehicle | Top speed | Acceleration | Grip | Character |
 |---------|-----------|--------------|------|-----------|
 | F1 Racer | 5 | 3 | 4 | Fastest flat out, slower to get going |
-| Electric | 3 | 5 | 4 | Instant shove off the line and out of corners (a generic electric car, no brand) |
-| Mini Truck | 4 | 4 | 3 | Big tyres: 12 % faster than the others on grass and dirt, slides more |
+| Tesla | 3 | 5 | 4 | Instant electric shove off the line and out of corners |
+| Mini Truck | 4 | 4 | 3 | Slammed old-school pickup: 12 % faster than the others on grass and dirt, slides more |
 
 Each point away from 4 changes top speed by 3.5 %, acceleration by 10 % and grip by 10 %. The differences are deliberately small: lap times are within about a second of each other.
+
+### Models
+All about 4.5-5 m long, low-poly, one merged mesh each plus four wheels, coloured in the chosen colour:
+* **F1 Racer**: modern open-wheeler. Long narrow nose, swept front wing with two flaps and endplates, sidepods with dark inlets, airbox above the driver, shark fin, halo, rear wing with flap and beam wing, visible wishbones, wide rear tyres with a coloured sidewall band.
+* **Tesla**: smooth electric saloon. No grille, slim swept headlights, all-glass roof and windscreen, short fastback tail with a lip spoiler, full-width tail lights, grey aero wheels. The name only: no badge or logo.
+* **Mini Truck**: a slammed 1980s compact pickup (the owner's reference photo). Boxy single cab, long bed with a black tonneau cover, chrome grille and bumpers, square headlights, gold pinstripe, body sitting low over polished chrome deep-dish wheels. No maker badge.
 
 ## Dirt handling
 The kart keeps its momentum when it turns, and grip pulls the slide back in line, so low grip means a real slide. On the field's dirt:

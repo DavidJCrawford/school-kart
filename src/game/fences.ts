@@ -1,5 +1,5 @@
-import { CLARKIN_POLY, COURTS, DRIVEWAY_POLY, LOT_FENCES, SCHOOL_POLY, type Px } from './site-data';
-import { pxToWorld, type V2 } from './coords';
+import { CLARKIN_POLY, COURTS, DRIVEWAY_POLY, LOT_FENCES, MAP_RECT, SCHOOL_POLY, type Px } from './site-data';
+import { pointInPolyPx, pxToWorld, xToPx, zToPy, type V2 } from './coords';
 import type { Track } from './track';
 
 export type FenceKind = 'chain' | 'court' | 'timber';
@@ -44,6 +44,8 @@ export function buildFences(track: Track): Fence[] {
           // a crossing (not a fence running alongside the track)
           if (near.dist < s.halfWidth + 1.4 && Math.abs(s.tx * dx + s.tz * dz) < 0.75) gate = true;
         }
+        // nothing is built outside the map rectangle
+        if (!gate && !pointInPolyPx(xToPx(p.x), zToPy(p.z), MAP_RECT)) gate = true;
         if (gate) flush(); else run.push(p);
       }
     }

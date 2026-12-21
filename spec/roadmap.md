@@ -25,9 +25,11 @@
 - [x] Title flyover, Garage, Pause, Results
 - [x] Title shows the whole school; swoop to the kart at race start
 - [x] Houses on the Clarkin Rd lots from the owner's close-up
-- [x] Three vehicles (F1 racer, electric, mini truck) with stats, picked before each race
+- [x] Three vehicles (F1 racer, Tesla, mini truck) with stats, picked before each race
 - [x] Real slides: momentum model, power slides and big drifts on dirt
 - [x] Restart button in the HUD
+- [x] Map is a perfect rectangle, shown square-on on the title screen
+- [x] Detailed vehicle models: modern F1 car, Tesla, slammed 80s mini truck
 - [x] Share card + share targets
 - [x] Effects: dust, smoke, skid marks, mini-turbo
 - [x] Adaptive quality, perf pass at 1366x768

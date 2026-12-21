@@ -15,7 +15,7 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/world.ts` | Builds the three.js scene (ground, buildings from outlines, fences, trees, props, hay bales) |
 | `game/fences.ts` | Fence lines, with gates cut where the lap crosses |
 | `game/vehicles.ts` | The three vehicles and their 1-5 stats |
-| `game/kart-model.ts` | Low-poly vehicle models (F1 racer, electric car, mini truck), merged per vehicle, plus picker thumbnails |
+| `game/kart-model.ts` | Low-poly vehicle models (F1 racer, Tesla, mini truck) built from extruded side profiles (with wheel arches cut in), plates and boxes, merged per vehicle; picker thumbnails |
 | `game/cones.ts` | Knock-over cones (instanced, simple ballistic flight) |
 | `game/ground-paint.ts` | Paints the ground texture and the physics surface map from site data |
 | `game/ground-paint.ts` | Paints the 2048 ground texture on a canvas |

@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 import { pxToWorld, WORLD } from './coords';
-import { SCHOOL_POLY } from './site-data';
+import { MAP_RECT } from './site-data';
 
 export const FOV = 38;
 const TILT = (20 * Math.PI) / 180;
 const OVERVIEW_TILT = (9 * Math.PI) / 180;
 const INTRO_SECONDS = 2.2;
 
-// The school (plus the road frontage) for the zoomed-out view
+// The map rectangle for the zoomed-out view: centre, its axes (u across, v down the map) and size
 const school = (() => {
-  const pts = SCHOOL_POLY.map(pxToWorld);
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
-  maxZ += 22; // Clarkin Rd
-  return { cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: maxX - minX, d: maxZ - minZ };
+  const c = MAP_RECT.map(pxToWorld);
+  const ux = c[1].x - c[0].x, uz = c[1].z - c[0].z, vx = c[3].x - c[0].x, vz = c[3].z - c[0].z;
+  const w = Math.hypot(ux, uz), d = Math.hypot(vx, vz);
+  return { cx: (c[0].x + c[2].x) / 2, cz: (c[0].z + c[2].z) / 2, w, d, u: { x: ux / w, z: uz / w }, v: { x: vx / d, z: vz / d } };
 })();
 
 export class CameraRig {
@@ -84,16 +83,20 @@ export class CameraRig {
     const aspect = this.camera.aspect;
     const free = Math.max(0.35, 1 - leftPx / screenW);
     const tanV = Math.tan((FOV * Math.PI) / 360);
-    // height that fits the school's depth, and its width in the free part of the screen
+    // the map is shown square-on (rotated so its edges line up with the screen), sized to fit
+    // its depth, and its width in the free part of the screen
     const hD = (school.d * 1.04) / (2 * tanV);
     const hW = (school.w * 1.04) / (2 * tanV * aspect * free);
     const h = Math.max(hD, hW);
     const viewW = 2 * h * tanV * aspect;
-    // shift so the school sits in the middle of the free area
+    // shift so the map sits in the middle of the free area
     const shift = ((leftPx + (screenW - leftPx) / 2) / screenW - 0.5) * viewW;
-    const sway = Math.sin(time * 0.15) * 3;
-    const x = school.cx - shift + sway, z = school.cz + Math.cos(time * 0.11) * 2;
-    this.camera.position.set(x, h, z + h * Math.tan(OVERVIEW_TILT));
+    const along = -shift + Math.sin(time * 0.15) * 3, down = Math.cos(time * 0.11) * 2;
+    const { u, v } = school;
+    const x = school.cx + u.x * along + v.x * down, z = school.cz + u.z * along + v.z * down;
+    const back = h * Math.tan(OVERVIEW_TILT);
+    this.camera.up.set(0, 1, 0);
+    this.camera.position.set(x + v.x * back, h, z + v.z * back);
     this.camera.lookAt(x, 0, z);
   }
 

@@ -39,85 +39,227 @@ function part(g: THREE.BufferGeometry, color: number, pos: [number, number, numb
   return out;
 }
 
-interface Layout { parts: THREE.BufferGeometry[]; wheels: { x: number; z: number; r: number; w: number; front: boolean }[]; shadow: [number, number] }
-
-/** F1-style open-wheeler: needle nose, front and rear wings, exposed wheels. */
-function racer(st: KartStyle): Layout {
-  const B = st.body, A = st.accent, D = 0x1b2130;
-  return {
-    parts: [
-      part(new THREE.BoxGeometry(2.2, 0.4, 0.9), B, [0, 0.45, 0]), // monocoque
-      part(new THREE.BoxGeometry(1.3, 0.32, 0.5), B, [1.65, 0.38, 0]), // nose
-      part(new THREE.BoxGeometry(0.4, 0.08, 2.0), A, [2.25, 0.22, 0]), // front wing
-      part(new THREE.BoxGeometry(1.1, 0.34, 0.4), B, [-0.15, 0.4, 0.62]), // sidepods
-      part(new THREE.BoxGeometry(1.1, 0.34, 0.4), B, [-0.15, 0.4, -0.62]),
-      part(new THREE.BoxGeometry(1.7, 0.05, 0.22), A, [0.55, 0.67, 0]), // stripe
-      part(new THREE.BoxGeometry(0.9, 0.5, 0.5), B, [-0.75, 0.85, 0]), // engine cover / airbox
-      part(new THREE.BoxGeometry(0.45, 0.08, 1.9), A, [-1.3, 1.3, 0]), // rear wing
-      part(new THREE.BoxGeometry(0.4, 0.5, 0.06), D, [-1.3, 1.05, 0.9]),
-      part(new THREE.BoxGeometry(0.4, 0.5, 0.06), D, [-1.3, 1.05, -0.9]),
-      part(new THREE.SphereGeometry(0.34, 12, 10), st.helmet, [0.05, 0.98, 0]), // driver
-      part(new THREE.BoxGeometry(0.16, 0.18, 0.5), 0x1a2a44, [0.3, 1.0, 0]),
-      part(new THREE.TorusGeometry(0.3, 0.05, 6, 12), D, [0.25, 0.85, 0], [0, Math.PI / 2, 0]), // halo
-    ],
-    wheels: [{ x: 1.15, z: 0.95, r: 0.38, w: 0.4, front: true }, { x: 1.15, z: -0.95, r: 0.38, w: 0.4, front: true },
-      { x: -1.0, z: 1.0, r: 0.46, w: 0.5, front: false }, { x: -1.0, z: -1.0, r: 0.46, w: 0.5, front: false }],
-    shadow: [4.6, 2.8],
-  };
+type P2 = [number, number];
+interface WheelLook { tyre: number; rim: number; rimR: number; band?: number; cap: number; capR: number }
+interface Layout {
+  parts: THREE.BufferGeometry[];
+  wheels: { x: number; z: number; r: number; w: number; front: boolean }[];
+  look: WheelLook;
+  shadow: [number, number];
 }
 
-/** Side profile (x forward, y up) extruded across the car. */
-function profile(pts: [number, number][], width: number) {
+/** Side profile (x forward, y up) extruded across the car, optionally narrowed by taper(x, y). */
+function profile(pts: P2[], width: number, taper?: (x: number, y: number) => number) {
   const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 6 });
   g.translate(0, 0, -width / 2);
+  if (taper) {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * taper(p.getX(i), p.getY(i)));
+    g.computeVertexNormals();
+  }
   return g;
 }
 
-/** A sleek generic electric car: smooth fastback body, glass canopy, no grille. */
+/** Top-down outline (x forward, z across) as a horizontal plate whose top is at yTop. */
+function plate(pts: P2[], yTop: number, thick: number) {
+  const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+  g.rotateX(Math.PI / 2); // shape y -> world z, extrusion -> down
+  g.translate(0, yTop, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A thin bar from a to b (suspension arms, struts). */
+function rod(a: [number, number, number], b: [number, number, number], t: number, color: number) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+  const d = vb.clone().sub(va);
+  const g = new THREE.BoxGeometry(d.length(), t, t);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize());
+  g.applyMatrix4(new THREE.Matrix4().compose(va.clone().add(vb).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
+  return part(g, color, [0, 0, 0]);
+}
+
+/**
+ * Bottom edge of a body side profile, front to rear, with a wheel arch cut over each wheel
+ * (arch circle centred on the wheel hub). Extruding the profile cuts the arch right through.
+ */
+function sill(xFront: number, xRear: number, y0: number, arches: { x: number; cy: number; r: number }[]): P2[] {
+  const pts: P2[] = [[xFront, y0]];
+  for (const a of [...arches].sort((p, q) => q.x - p.x)) {
+    const t0 = Math.asin(Math.max(-1, Math.min(1, (y0 - a.cy) / a.r)));
+    for (let k = 0; k <= 10; k++) {
+      const t = t0 + ((Math.PI - 2 * t0) * k) / 10;
+      pts.push([a.x + a.r * Math.cos(t), a.cy + a.r * Math.sin(t)]);
+    }
+  }
+  pts.push([xRear, y0]);
+  return pts;
+}
+
+const ease = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Modern F1 car: long narrow nose, multi-element front wing, sidepods, halo, airbox and fin, big rear wing. */
+function racer(st: KartStyle): Layout {
+  const B = st.body, A = st.accent, D = 0x1b1e24, C = 0x2a2e36;
+  const FX = 1.55, RX = -1.4;
+  const halo = new THREE.TorusGeometry(0.3, 0.035, 6, 14, Math.PI);
+  halo.rotateX(-Math.PI / 2);
+  halo.rotateY(-Math.PI / 2);
+  const noseTaper = (x: number, y: number) => (1 - 0.7 * Math.pow(ease((x - 0.45) / 2.0), 0.75)) * (y > 0.6 ? 0.85 : 1);
+  const coverTaper = (x: number, y: number) => (y > 0.82 ? 0.55 : 1) * (1 - 0.55 * ease((-0.9 - x) / 1.05));
+  const podTaper = (x: number) => 1 - 0.55 * ease((-0.5 - x) / 1.0);
+  const parts = [
+    // floor and diffuser
+    part(plate([[1.0, 0.3], [0.55, 0.72], [-1.85, 0.72], [-2.0, 0.5], [-2.0, -0.5], [-1.85, -0.72], [0.55, -0.72], [1.0, -0.3]], 0.15, 0.05), D, [0, 0, 0]),
+    // nose and monocoque
+    part(profile([[2.48, 0.18], [2.48, 0.3], [1.6, 0.5], [0.7, 0.66], [0.42, 0.74], [-0.42, 0.74], [-0.42, 0.13], [1.3, 0.13], [2.0, 0.16]], 0.78, noseTaper), B, [0, 0, 0]),
+    part(new THREE.BoxGeometry(1.6, 0.02, 0.1), A, [1.55, 0.5, 0], [0, 0, -0.2]), // nose stripe
+    // sidepods with dark inlets
+    part(profile([[0.55, 0.2], [0.55, 0.56], [0.3, 0.62], [-0.5, 0.56], [-1.5, 0.3], [-1.5, 0.16], [0.2, 0.16]], 0.42, podTaper), B, [0, 0, 0.56]),
+    part(profile([[0.55, 0.2], [0.55, 0.56], [0.3, 0.62], [-0.5, 0.56], [-1.5, 0.3], [-1.5, 0.16], [0.2, 0.16]], 0.42, podTaper), B, [0, 0, -0.56]),
+    part(new THREE.BoxGeometry(0.04, 0.24, 0.34), D, [0.56, 0.42, 0.56]),
+    part(new THREE.BoxGeometry(0.04, 0.24, 0.34), D, [0.56, 0.42, -0.56]),
+    part(new THREE.BoxGeometry(1.4, 0.03, 0.08), A, [-0.4, 0.6, 0.62], [0, 0, 0.12]), // pod stripes
+    part(new THREE.BoxGeometry(1.4, 0.03, 0.08), A, [-0.4, 0.6, -0.62], [0, 0, 0.12]),
+    // engine cover, airbox above the driver, shark fin
+    part(profile([[0.08, 0.74], [-0.08, 1.1], [-0.55, 1.12], [-1.0, 0.86], [-1.9, 0.52], [-1.98, 0.34], [-1.98, 0.15], [0.08, 0.15]], 0.64, coverTaper), B, [0, 0, 0]),
+    part(new THREE.BoxGeometry(0.04, 0.14, 0.17), D, [-0.07, 1.01, 0]),
+    part(profile([[-0.55, 1.12], [-1.85, 0.6], [-1.85, 0.82], [-1.0, 1.02]], 0.03), A, [0, 0, 0]),
+    // driver
+    part(new THREE.SphereGeometry(0.2, 14, 10), st.helmet, [-0.12, 0.86, 0]),
+    part(new THREE.BoxGeometry(0.08, 0.07, 0.26), 0x14203a, [0.05, 0.9, 0]),
+    // halo
+    part(halo, C, [-0.08, 0.99, 0]),
+    part(new THREE.BoxGeometry(0.05, 0.24, 0.05), C, [0.25, 0.87, 0], [0, 0, -0.35]),
+    part(new THREE.BoxGeometry(0.05, 0.24, 0.05), C, [-0.08, 0.87, 0.3]),
+    part(new THREE.BoxGeometry(0.05, 0.24, 0.05), C, [-0.08, 0.87, -0.3]),
+    // mirrors
+    part(new THREE.BoxGeometry(0.08, 0.07, 0.18), B, [0.38, 0.8, 0.46]),
+    part(new THREE.BoxGeometry(0.08, 0.07, 0.18), B, [0.38, 0.8, -0.46]),
+    // front wing: swept main plane, two flaps each side, endplates
+    part(plate([[2.6, -1.0], [2.6, 1.0], [2.36, 1.0], [2.16, 0.32], [2.16, -0.32], [2.36, -1.0]], 0.17, 0.04), A, [0, 0, 0]),
+    part(new THREE.BoxGeometry(0.16, 0.035, 0.66), B, [2.3, 0.24, 0.64], [0, 0, 0.35]),
+    part(new THREE.BoxGeometry(0.16, 0.035, 0.66), B, [2.3, 0.24, -0.64], [0, 0, 0.35]),
+    part(new THREE.BoxGeometry(0.13, 0.03, 0.6), A, [2.2, 0.31, 0.66], [0, 0, 0.55]),
+    part(new THREE.BoxGeometry(0.13, 0.03, 0.6), A, [2.2, 0.31, -0.66], [0, 0, 0.55]),
+    part(new THREE.BoxGeometry(0.5, 0.26, 0.035), B, [2.36, 0.24, 1.0]),
+    part(new THREE.BoxGeometry(0.5, 0.26, 0.035), B, [2.36, 0.24, -1.0]),
+    // rear wing: endplates, main plane, flap, beam wing, pylon, rain light
+    part(profile([[-1.82, 0.5], [-1.85, 1.16], [-2.34, 1.16], [-2.34, 0.6]], 0.04), B, [0, 0, 0.53]),
+    part(profile([[-1.82, 0.5], [-1.85, 1.16], [-2.34, 1.16], [-2.34, 0.6]], 0.04), B, [0, 0, -0.53]),
+    part(new THREE.BoxGeometry(0.36, 0.05, 1.03), A, [-2.12, 0.98, 0]),
+    part(new THREE.BoxGeometry(0.22, 0.04, 1.03), A, [-2.0, 1.09, 0], [0, 0, -0.4]),
+    part(new THREE.BoxGeometry(0.2, 0.04, 0.9), D, [-2.08, 0.44, 0]),
+    part(new THREE.BoxGeometry(0.1, 0.48, 0.05), D, [-2.05, 0.72, 0]),
+    part(new THREE.BoxGeometry(0.04, 0.07, 0.1), 0xff3b30, [-2.0, 0.3, 0]),
+    // suspension wishbones and push rods
+    ...[1, -1].flatMap(s => [
+      rod([1.15, 0.44, 0.26 * s], [FX, 0.42, 0.66 * s], 0.035, D),
+      rod([0.95, 0.3, 0.3 * s], [FX, 0.3, 0.66 * s], 0.035, D),
+      rod([0.8, 0.62, 0.25 * s], [FX, 0.3, 0.62 * s], 0.03, D),
+      rod([-1.0, 0.42, 0.3 * s], [RX, 0.44, 0.6 * s], 0.035, D),
+      rod([-1.05, 0.3, 0.3 * s], [RX, 0.3, 0.6 * s], 0.035, D),
+    ]),
+  ];
+  return {
+    parts,
+    wheels: [{ x: FX, z: 0.84, r: 0.36, w: 0.36, front: true }, { x: FX, z: -0.84, r: 0.36, w: 0.36, front: true },
+      { x: RX, z: 0.82, r: 0.38, w: 0.46, front: false }, { x: RX, z: -0.82, r: 0.38, w: 0.46, front: false }],
+    look: { tyre: 0x1c1e22, rim: 0x2c3038, rimR: 0.62, band: 0xf2c230, cap: 0xc9ced6, capR: 0.16 },
+    shadow: [5.6, 2.8],
+  };
+}
+
+/** Tesla-style electric saloon: smooth nose with no grille, all-glass roof, short fastback tail with a lip, aero wheels. */
 function electric(st: KartStyle): Layout {
-  const B = st.body, G = 0x1a2a44, D = 0x1b2130;
+  const B = st.body, G = 0x16202e, D = 0x1b1e24;
+  const FX = 1.38, RX = -1.42, R = 0.34;
+  const taper = (x: number, y: number) =>
+    (y > 0.9 ? 1 - (y - 0.9) * 0.42 : 1) * (1 - 0.14 * ease((x - 1.65) / 0.6) ** 2) * (1 - 0.1 * ease((-1.75 - x) / 0.5) ** 2);
+  const arches = [{ x: FX, cy: R, r: R + 0.07 }, { x: RX, cy: R, r: R + 0.07 }];
+  const bodyPts: P2[] = [
+    ...sill(2.12, -2.12, 0.2, arches),
+    [-2.22, 0.42], [-2.25, 0.68], [-2.2, 0.88], [-1.95, 0.9], [-1.6, 0.96], [-0.75, 1.37], [0, 1.41], [0.25, 1.38], [1.0, 0.93], [1.7, 0.83], [2.08, 0.73], [2.24, 0.56], [2.22, 0.34],
+  ];
+  const glassPts: P2[] = [[1.025, 0.92], [0.262, 1.395], [0, 1.425], [-0.76, 1.385], [-1.625, 0.955], [-1.45, 0.91], [0.8, 0.91]];
   return {
     parts: [
-      part(profile([[-1.75, 0.3], [1.72, 0.3], [1.82, 0.55], [1.15, 0.8], [0.45, 1.32], [-0.75, 1.36], [-1.55, 0.98], [-1.78, 0.72]], 1.7), B, [0, 0, 0]),
-      part(profile([[1.0, 0.84], [0.42, 1.27], [-0.72, 1.3], [-1.42, 0.96], [-1.3, 0.86]], 1.74), G, [0, 0, 0]), // glasshouse
-      part(new THREE.BoxGeometry(0.06, 0.1, 1.5), 0xff5a4a, [-1.76, 0.8, 0]), // light bar
-      part(new THREE.BoxGeometry(0.06, 0.08, 1.3), 0xf4f7ff, [1.79, 0.58, 0]),
-      part(new THREE.BoxGeometry(3.3, 0.14, 1.72), D, [0, 0.33, 0]), // sill
-      part(new THREE.SphereGeometry(0.26, 10, 8), st.helmet, [0.0, 1.05, 0.38]), // driver through the glass
+      part(profile(bodyPts, 1.84, taper), B, [0, 0, 0]),
+      part(profile(glassPts, 1.86, taper), G, [0, 0, 0]), // windscreen, side glass and glass roof
+      part(new THREE.BoxGeometry(0.03, 0.42, 0.06), B, [-0.12, 1.12, 0.8], [0.42, 0, 0]), // B-pillars
+      part(new THREE.BoxGeometry(0.03, 0.42, 0.06), B, [-0.12, 1.12, -0.8], [-0.42, 0, 0]),
+      // slim swept headlights, lower intake, full-width tail lights, diffuser
+      part(new THREE.BoxGeometry(0.22, 0.07, 0.36), 0xeef4ff, [2.06, 0.7, 0.62], [0, 0.45, -0.25]),
+      part(new THREE.BoxGeometry(0.22, 0.07, 0.36), 0xeef4ff, [2.06, 0.7, -0.62], [0, -0.45, -0.25]),
+      part(new THREE.BoxGeometry(0.06, 0.08, 1.0), D, [2.21, 0.32, 0]),
+      part(new THREE.BoxGeometry(0.08, 0.1, 0.5), 0xd8262a, [-2.2, 0.8, 0.56], [0, -0.3, 0]),
+      part(new THREE.BoxGeometry(0.08, 0.1, 0.5), 0xd8262a, [-2.2, 0.8, -0.56], [0, 0.3, 0]),
+      part(new THREE.BoxGeometry(0.12, 0.12, 1.4), D, [-2.18, 0.26, 0]),
+      // mirrors, flush door seams
+      part(new THREE.BoxGeometry(0.2, 0.12, 0.16), B, [0.82, 1.0, 0.97]),
+      part(new THREE.BoxGeometry(0.2, 0.12, 0.16), B, [0.82, 1.0, -0.97]),
+      part(new THREE.BoxGeometry(0.02, 0.5, 1.86), 0x000000, [-0.12, 0.62, 0]),
     ],
-    wheels: [{ x: 1.15, z: 0.82, r: 0.36, w: 0.3, front: true }, { x: 1.15, z: -0.82, r: 0.36, w: 0.3, front: true },
-      { x: -1.15, z: 0.82, r: 0.36, w: 0.3, front: false }, { x: -1.15, z: -0.82, r: 0.36, w: 0.3, front: false }],
-    shadow: [4.6, 2.6],
+    wheels: [{ x: FX, z: 0.8, r: R, w: 0.26, front: true }, { x: FX, z: -0.8, r: R, w: 0.26, front: true },
+      { x: RX, z: 0.8, r: R, w: 0.26, front: false }, { x: RX, z: -0.8, r: R, w: 0.26, front: false }],
+    look: { tyre: 0x1c1e22, rim: 0xa7aeb8, rimR: 0.72, cap: 0x3a3f48, capR: 0.5 },
+    shadow: [5.2, 2.6],
   };
 }
 
-/** Mini truck: tall cab, flat tray, chunky tyres. */
+/** Slammed 1980s compact pickup: boxy single cab, long bed with a tonneau cover, chrome bumpers and polished deep-dish wheels. */
 function truck(st: KartStyle): Layout {
-  const B = st.body, A = st.accent, D = 0x1b2130, T = 0x8a9099;
+  const B = st.body, G = 0x16202e, D = 0x1b1e24, CH = 0xe6eaef, GOLD = 0xd9a441;
+  const FX = 1.42, RX = -1.3, R = 0.36;
+  const tumble = (_x: number, y: number) => (y > 0.98 ? 1 - (y - 0.98) * 0.22 : 1);
+  const arches = [{ x: FX, cy: R, r: R + 0.04 }, { x: RX, cy: R, r: R + 0.04 }];
+  const bodyPts: P2[] = [
+    ...sill(2.28, -2.26, 0.17, arches),
+    [-2.28, 0.92], [-0.82, 0.92], [-0.82, 1.47], [-0.06, 1.49], [0.62, 1.0], [0.78, 0.96], [2.2, 0.92], [2.3, 0.88], [2.3, 0.17],
+  ];
+  // windscreen lies on the slope from (0.62, 1.0) to (-0.06, 1.49)
+  const ang = Math.atan2(1.49 - 1.0, -0.06 - 0.62) + Math.PI, len = Math.hypot(0.68, 0.49);
+  const nx = 0.49 / len, ny = 0.68 / len;
   return {
     parts: [
-      part(new THREE.BoxGeometry(3.3, 0.3, 1.6), D, [0, 0.62, 0]), // chassis
-      part(new THREE.BoxGeometry(1.3, 1.05, 1.6), B, [0.95, 1.25, 0]), // cab
-      part(new THREE.BoxGeometry(0.06, 0.5, 1.4), 0x1a2a44, [1.61, 1.45, 0]), // windscreen
-      part(new THREE.BoxGeometry(1.0, 0.45, 0.06), 0x1a2a44, [0.95, 1.45, 0.81]),
-      part(new THREE.BoxGeometry(1.0, 0.45, 0.06), 0x1a2a44, [0.95, 1.45, -0.81]),
-      part(new THREE.BoxGeometry(1.4, 0.08, 1.64), A, [0.95, 1.8, 0]), // roof stripe
-      part(new THREE.BoxGeometry(1.8, 0.12, 1.6), T, [-0.75, 0.86, 0]), // tray floor
-      part(new THREE.BoxGeometry(1.8, 0.4, 0.08), T, [-0.75, 1.1, 0.78]), // tray sides
-      part(new THREE.BoxGeometry(1.8, 0.4, 0.08), T, [-0.75, 1.1, -0.78]),
-      part(new THREE.BoxGeometry(0.08, 0.4, 1.6), T, [-1.62, 1.1, 0]),
-      part(new THREE.BoxGeometry(0.4, 0.4, 0.4), 0xc98a3c, [-0.5, 1.12, 0.3]), // a hay bale in the back
-      part(new THREE.BoxGeometry(0.16, 0.3, 1.7), A, [1.68, 0.7, 0]), // bumper
-      part(new THREE.SphereGeometry(0.28, 10, 8), st.helmet, [0.85, 1.45, 0.35]),
+      part(profile(bodyPts, 1.72, tumble), B, [0, 0, 0]),
+      // glass
+      part(new THREE.BoxGeometry(len - 0.08, 0.02, 1.48), G, [0.28 + nx * 0.03, 1.245 + ny * 0.03, 0], [0, 0, ang]),
+      part(profile([[0.55, 1.03], [0.02, 1.42], [-0.74, 1.42], [-0.74, 1.03]], 1.74, tumble), G, [0, 0, 0]),
+      part(new THREE.BoxGeometry(0.02, 0.3, 1.2), G, [-0.832, 1.24, 0]),
+      // tonneau cover and bed rails
+      part(plate([[-0.86, -0.8], [-0.86, 0.8], [-2.24, 0.8], [-2.24, -0.8]], 0.945, 0.03), D, [0, 0, 0]),
+      // grille with chrome surround and bars, square headlights in chrome bezels
+      part(new THREE.BoxGeometry(0.03, 0.3, 1.02), CH, [2.31, 0.68, 0]),
+      part(new THREE.BoxGeometry(0.03, 0.22, 0.9), D, [2.322, 0.68, 0]),
+      part(new THREE.BoxGeometry(0.02, 0.03, 0.88), CH, [2.335, 0.65, 0]),
+      part(new THREE.BoxGeometry(0.02, 0.03, 0.88), CH, [2.335, 0.72, 0]),
+      ...[1, -1].flatMap(s => [
+        part(new THREE.BoxGeometry(0.03, 0.24, 0.32), CH, [2.31, 0.68, 0.68 * s]),
+        part(new THREE.BoxGeometry(0.03, 0.17, 0.25), 0xf4f1dc, [2.322, 0.68, 0.68 * s]),
+        part(new THREE.BoxGeometry(0.04, 0.08, 0.12), 0xffb13b, [2.3, 0.46, 0.74 * s]), // indicators
+        part(new THREE.BoxGeometry(0.04, 0.3, 0.14), 0xd8262a, [-2.29, 0.68, 0.74 * s]), // tail lights
+        part(new THREE.BoxGeometry(0.1, 0.12, 0.12), CH, [0.56, 1.06, 0.92 * s]), // mirrors
+      ]),
+      // bumpers: rubber strip over chrome
+      part(new THREE.BoxGeometry(0.2, 0.06, 1.78), D, [2.35, 0.47, 0]),
+      part(new THREE.BoxGeometry(0.18, 0.14, 1.76), CH, [2.34, 0.36, 0]),
+      part(new THREE.BoxGeometry(0.16, 0.14, 1.72), CH, [-2.31, 0.32, 0]),
+      // gold pinstripe along the shoulder
+      part(new THREE.BoxGeometry(4.5, 0.025, 1.728), GOLD, [0, 0.83, 0]),
+      // door seam
+      part(new THREE.BoxGeometry(0.02, 0.62, 1.726), 0x000000, [-0.3, 0.68, 0]),
     ],
-    wheels: [{ x: 1.0, z: 0.85, r: 0.5, w: 0.45, front: true }, { x: 1.0, z: -0.85, r: 0.5, w: 0.45, front: true },
-      { x: -1.05, z: 0.85, r: 0.5, w: 0.45, front: false }, { x: -1.05, z: -0.85, r: 0.5, w: 0.45, front: false }],
-    shadow: [4.4, 2.8],
+    wheels: [{ x: FX, z: 0.76, r: R, w: 0.3, front: true }, { x: FX, z: -0.76, r: R, w: 0.3, front: true },
+      { x: RX, z: 0.76, r: R, w: 0.3, front: false }, { x: RX, z: -0.76, r: R, w: 0.3, front: false }],
+    look: { tyre: 0x1c1e22, rim: CH, rimR: 0.8, band: 0xb9c0c9, cap: 0xc4cbd4, capR: 0.32 },
+    shadow: [5.4, 2.5],
   };
 }
 
-/** Low-poly vehicle facing +X, about 3 m long. Body and each wheel are one draw call. */
+/** Low-poly vehicle facing +X, about 4.5 m long. Body and each wheel are one draw call. */
 export function makeKart(style: KartStyle, vehicle: VehicleId = 'racer', ghost = false): KartView {
   const disposables: { dispose(): void }[] = [];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: ghost, opacity: ghost ? 0.45 : 1, depthWrite: !ghost });
@@ -152,10 +294,12 @@ export function makeKart(style: KartStyle, vehicle: VehicleId = 'racer', ghost =
     const k = `${wd.r}/${wd.w}`;
     let g = geoFor.get(k);
     if (!g) {
-      const tyre = part(new THREE.CylinderGeometry(wd.r, wd.r, wd.w, 12), 0x22252b, [0, 0, 0], [Math.PI / 2, 0, 0]);
-      const hub = part(new THREE.CylinderGeometry(wd.r * 0.48, wd.r * 0.48, wd.w + 0.02, 8), 0xc9ced6, [0, 0, 0], [Math.PI / 2, 0, 0]);
-      g = mergeGeometries([tyre, hub]);
-      tyre.dispose(); hub.dispose();
+      const lk = L.look, cyl = (r: number, w: number, c: number) => part(new THREE.CylinderGeometry(r, r, w, 16), c, [0, 0, 0], [Math.PI / 2, 0, 0]);
+      const bits = [cyl(wd.r, wd.w, lk.tyre)];
+      if (lk.band) bits.push(cyl(wd.r * (lk.rimR + 0.07), wd.w + 0.01, lk.band));
+      bits.push(cyl(wd.r * lk.rimR, wd.w + 0.02, lk.rim), cyl(wd.r * lk.capR, wd.w + 0.03, lk.cap));
+      g = mergeGeometries(bits);
+      bits.forEach(b => b.dispose());
       geoFor.set(k, g);
       disposables.push(g);
     }
@@ -186,7 +330,7 @@ export function makeKart(style: KartStyle, vehicle: VehicleId = 'racer', ghost =
 }
 
 /** Renders a small three-quarter picture of each vehicle (for the picker). */
-export function vehicleThumbs(style: KartStyle, w = 280, h = 170): Record<VehicleId, string> {
+export function vehicleThumbs(style: KartStyle, w = 560, h = 340): Record<VehicleId, string> {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(w, h, false);
   r.setPixelRatio(1);
@@ -196,12 +340,12 @@ export function vehicleThumbs(style: KartStyle, w = 280, h = 170): Record<Vehicl
   sun.position.set(-3, 8, 5);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, w / h, 0.1, 50);
-  cam.position.set(4.6, 3.6, 6.2);
-  cam.lookAt(0, 0.6, 0);
+  cam.position.set(4.3, 3.0, 5.9);
+  cam.lookAt(0, 0.55, 0);
   const out = {} as Record<VehicleId, string>;
   for (const v of VEHICLES) {
     const view = makeKart(style, v.id, false);
-    view.root.rotation.y = 0.5;
+    view.root.rotation.y = -0.05; // front three-quarter view
     view.root.traverse(c => { const m = (c as THREE.Mesh).material as THREE.Material | undefined; if (c.userData.xray || m?.transparent) c.visible = false; });
     scene.add(view.root);
     r.render(scene, cam);

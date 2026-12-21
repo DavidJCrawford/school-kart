@@ -87,10 +87,9 @@ export const BUILDINGS: BuildingDef[] = [
 
 /** Houses on the Clarkin Rd lots in front of the school, traced from the owner's close-up (reference/front-houses.webp). Generic hip-roofed NZ bungalows. */
 export const HOUSES: BuildingDef[] = [
-  { id: 'house-233', poly: rect([-8, 1579], [147, 1571], [156, 1704]), height: 4.2, roof: 'hip', roofColor: 0x8d9299, wallColor: 0xf3efe6 },
   { id: 'house-235', poly: rect([209, 1512], [316, 1506], [327, 1648]), height: 4.4, roof: 'hip', roofColor: 0x4a4e55, wallColor: 0xe9ecef },
   { id: 'house-235-rear', poly: rect([313, 1454], [399, 1445], [415, 1579]), height: 4.2, roof: 'hip', roofColor: 0x50545b, wallColor: 0xf6f1e4 },
-  { id: 'house-231-rear', poly: rect([142, 1441], [230, 1433], [239, 1508]), height: 3.8, roof: 'hip', roofColor: 0x5c6168, wallColor: 0xdfe5ea },
+  { id: 'house-231-rear', poly: rect([160, 1440], [248, 1432], [257, 1507]), height: 3.8, roof: 'hip', roofColor: 0x5c6168, wallColor: 0xdfe5ea },
   { id: 'house-237', poly: rect([448, 1336], [510, 1331], [517, 1405]), height: 3.8, roof: 'hip', roofColor: 0x575c63, wallColor: 0xf3efe6 },
   { id: 'house-241', poly: rect([517, 1426], [586, 1419], [613, 1555]), height: 4.2, roof: 'hip', roofColor: 0xb9bec4, wallColor: 0xe9ecef },
   { id: 'house-243', poly: rect([626, 1178], [703, 1169], [717, 1252]), height: 4.0, roof: 'hip', roofColor: 0xa9c9b0, wallColor: 0xf6f1e4 },
@@ -131,8 +130,7 @@ export const LOT_FENCES: Px[][] = [
   [[727, 1185], [765, 1571]],
   [[909, 1267], [934, 1550]],
   [[1067, 1185], [1077, 1469]],
-  [[-70, 1395], [-70, 1808]],
-  [[-70, 1800], [480, 1662]],
+  [[100, 1772], [480, 1662]],
 ];
 
 /** Every building, school and houses. */
@@ -160,14 +158,22 @@ export const CLARKIN_POLY: Px[] = [
   [420, 1668], [913, 1532], [1408, 1389], [1957, 1230], [2150, 1176], [2150, 1366], [2009, 1407], [1460, 1566], [965, 1709], [480, 1848], [420, 1866],
 ];
 /** Areas shown in full. Everything else is painted as a plain hedge-green "outside". */
-export const VISIBLE_POLYS: Px[][] = [SCHOOL_POLY, DRIVEWAY_POLY, CLARKIN_POLY, ...FRONT_LOTS];
+/**
+ * The whole map: one rectangle square to the school (rotated 16.1° from north), from the
+ * school's north fence to just past Clarkin Rd's south footpath, and between the school's
+ * west and east fences. Everything outside it is plain hedge green.
+ */
+export const MAP_RECT: Px[] = [[-402, -458], [1417, -983], [2103, 1394], [284, 1919]];
+export const MAP_ANGLE = (-16.1 * Math.PI) / 180;
+
+export const VISIBLE_POLYS: Px[][] = [MAP_RECT];
 
 /** Clarkin Road centreline (OSM) and its pieces. Half width to the kerb, in px. */
 export const CLARKIN_ROAD = {
-  centre: [[300, 1800], [541, 1730], [811, 1652], [938, 1618], [1433, 1475], [1508, 1453], [1588, 1428], [1982, 1316], [2200, 1254]] as Px[],
+  centre: [[100, 1858], [300, 1800], [541, 1730], [811, 1652], [938, 1618], [1433, 1475], [1508, 1453], [1588, 1428], [1982, 1316], [2200, 1254]] as Px[],
   halfWidth: 60,
-  footpathNorth: [[300, 1712], [520, 1656], [576, 1647], [1484, 1383], [1527, 1371], [2200, 1176]] as Px[],
-  footpathSouth: [[300, 1888], [990, 1689], [1106, 1652], [1171, 1626], [1457, 1545], [2200, 1335]] as Px[],
+  footpathNorth: [[100, 1764], [300, 1712], [520, 1656], [576, 1647], [1484, 1383], [1527, 1371], [2200, 1176]] as Px[],
+  footpathSouth: [[100, 1946], [300, 1888], [990, 1689], [1106, 1652], [1171, 1626], [1457, 1545], [2200, 1335]] as Px[],
 };
 
 /** Ground surfaces, painted in this order (later wins). */
@@ -243,7 +249,7 @@ export const WICKET = { cx: 925, cy: -235, w: 26, h: 215, rot: -5 } as const;
 export const OVAL = { cx: 965, cy: -300, rx: 400, ry: 330 } as const;
 
 /** Trees: [x, y, canopy radius] in site px. */
-export const TREES: (readonly [number, number, number])[] = [
+const RAW_TREES: (readonly [number, number, number])[] = [
   // front lots on Clarkin Rd
   [392, 1660, 45], [986, 1509, 41], [675, 1585, 41], [562, 1371, 24], [938, 1178, 35],
   // north boundary belt
@@ -269,6 +275,21 @@ export const TREES: (readonly [number, number, number])[] = [
   // east boundary
   [1800, 300, 30], [1812, 400, 30], [1832, 480, 26], [1900, 760, 30], [1930, 880, 26],
 ];
+
+/** Trees, each pulled in so its whole canopy sits inside the map rectangle. */
+export const TREES: (readonly [number, number, number])[] = RAW_TREES.map(([x, y, r]) => {
+  let px = x, py = y;
+  for (let i = 0; i < 4; i++) {
+    const a = MAP_RECT[i], b = MAP_RECT[(i + 1) % 4];
+    const ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey);
+    // inward normal (the rectangle is listed clockwise on screen, y down)
+    const nx = -ey / l, ny = ex / l;
+    const d = (px - a[0]) * nx + (py - a[1]) * ny;
+    const need = r * 0.95;
+    if (d < need) { px += nx * (need - d); py += ny * (need - d); }
+  }
+  return [Math.round(px), Math.round(py), r] as const;
+});
 
 /** Carpark bays (OSM parking spaces). */
 export const BAYS: Px[][] = [

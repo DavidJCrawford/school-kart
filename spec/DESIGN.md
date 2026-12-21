@@ -61,6 +61,6 @@ Rules: white text on red/blue/ink; ink text on yellow/green/orange/paper. Never 
 * No information by colour alone (delta pill shows + / −).
 
 ## World look
-* Only the school rectangle, the driveway and the Clarkin Rd strip are modelled; outside is a quiet hedge green with a dark boundary line.
+* The map is one clean rectangle square to the school (see `spec/track.md`); outside is a quiet hedge green. The title overview shows it square-on, edges parallel to the screen.
 * The lap is marked, not paved: faint tint, dashed white chalk edge lines, orange cones (white band) along both edges; a worn dirt band with ruts on the field.
 * The player's kart shows as a pale silhouette of its body colour wherever a roof or tree hides it.

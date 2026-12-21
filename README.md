@@ -1,6 +1,6 @@
 # School Kart 🏁
 
-A top-down, toy-scale time-trial racer set in **Fairfield Intermediate School** in Hamilton, New Zealand. Three laps from the front forecourt through the classrooms, a rally stage across the field, over the courts past the playground, then down the driveway and along Clarkin Rd back to the carpark. Pick an F1 racer, an electric car or a mini truck, power-slide across the dirt, race your ghost, then share your time with your friends.
+A top-down, toy-scale time-trial racer set in **Fairfield Intermediate School** in Hamilton, New Zealand. Three laps from the front forecourt through the classrooms, a rally stage across the field, over the courts past the playground, then down the driveway and along Clarkin Rd back to the carpark. Pick an F1 racer, a Tesla or a mini truck, power-slide across the dirt, race your ghost, then share your time with your friends.
 
 **Play:** https://davidjcrawford.github.io/school-kart/
 

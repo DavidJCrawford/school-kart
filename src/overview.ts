@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M_PER_PX, pxToX, pxToZ, WORLD } from './game/coords';
+import { M_PER_PX, MOSAIC_FRAME, pxToX, pxToZ, WORLD } from './game/coords';
 
 /**
  * ?overview: straight-down orthographic view of the whole map, framed exactly
@@ -31,10 +31,11 @@ export function startOverview(scene: THREE.Scene, params: URLSearchParams) {
 
   if (import.meta.env.DEV) {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: Number(params.get('overview')) || 0, depthTest: false, depthWrite: false });
-    const g = new THREE.PlaneGeometry(w0, h0);
+    const mf = MOSAIC_FRAME;
+    const g = new THREE.PlaneGeometry(pxToX(mf.maxX) - pxToX(mf.minX), pxToZ(mf.maxY) - pxToZ(mf.minY));
     g.rotateX(-Math.PI / 2);
     const plane = new THREE.Mesh(g, mat);
-    plane.position.set(cx0, 60, cz0);
+    plane.position.set((pxToX(mf.minX) + pxToX(mf.maxX)) / 2, 60, (pxToZ(mf.minY) + pxToZ(mf.maxY)) / 2);
     plane.renderOrder = 100;
     new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/site-mosaic.webp`, t => {
       t.colorSpace = THREE.SRGBColorSpace;
