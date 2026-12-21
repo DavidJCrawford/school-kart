@@ -29,7 +29,7 @@ npm run check-track  # checks the track has room everywhere
 npm run build
 ```
 
-URL flags: `?debug` (track, checkpoints, colliders), `?stats` (fps, draw calls), `?test` (exposes `startRace`, `setAutopilot`, `ff` on `window`).
+URL flags: `?debug` (track, checkpoints, colliders), `?stats` (fps, draw calls), `?overview` (whole map from above; in dev, a slider blends in the local satellite reference), `?test` (exposes `startRace`, `setAutopilot`, `ff` on `window`).
 
 ## Docs
 

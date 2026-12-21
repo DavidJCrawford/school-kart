@@ -32,7 +32,7 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 See `kb/platform/acer-chromebook-311.md`. Verified with `?stats` (FPS, draw calls, triangles, pixel ratio overlay).
 
 ## Debug flags (URL)
-`?debug` shows track samples, checkpoints and colliders. `?stats` shows the perf overlay. `?map` (dev only) overlays the local reference image on the ground.
+`?debug` shows track samples, checkpoints and colliders. `?stats` shows the perf overlay. `?map` (dev only) overlays the local reference image on the ground. `?overview` shows the whole map straight down, framed exactly like the 1920x1080 reference image; in dev a slider (or `s`) fades the local satellite reference over it (`?overview=0.5` starts half-blended).
 
 ## Deploy
 GitHub Actions → Pages on push to `main`. `base: '/school-kart/'`.

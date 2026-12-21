@@ -23,6 +23,6 @@ The owner supplied a 1920x1080 Google Maps satellite screenshot of the campus[^o
 
 * Game units are metres. The world is a flat XZ plane, Y is up.
 * `worldX = (px - 1000) * 0.22`, `worldZ = (py - 500) * 0.22`. North in the image is -Z in the world.
-* All site data is authored in **image pixels** in `src/game/site-data.ts` and converted at load time, so the reference image can be laid under a debug view (`?debug=map` in development, using the local copy) to check alignment.
+* All site data is authored in **image pixels** in `src/game/site-data.ts` and converted at load time, so the reference image can be laid under a debug view (`?map` or `?overview` in development, using the local copy) to check alignment.
 
 [^owner-screenshot]: Satellite screenshot supplied by the project owner.

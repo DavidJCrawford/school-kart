@@ -19,6 +19,7 @@ import { renderShareCard, shareText } from './share/share-card';
 import { canNativeShare, copyPicture, fileFor, nativeShare, openEmail, openWhatsApp, savePicture } from './share/share';
 import { fmt } from './game/race';
 import { startDebug } from './debug';
+import { startOverview } from './overview';
 
 const params = new URLSearchParams(location.search);
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
@@ -68,6 +69,7 @@ const gridPose = () => {
 };
 { const p = gridPose(); kart.place(p.x, p.z, p.heading); }
 
+const overviewCam = params.has('overview') ? startOverview(scene, params) : null;
 if (params.has('debug') || params.has('stats') || params.has('map')) startDebug({ scene, track, colliders, renderer, quality, params });
 
 // ---------- State ----------
@@ -363,7 +365,7 @@ function frame(now: number) {
 
   if (mode === 'race') effects(dt); else particles.update(dt);
 
-  renderer.render(scene, rig.camera);
+  renderer.render(scene, overviewCam ?? rig.camera);
   if (captureFrame) {
     captureFrame = false;
     frameCopy = document.createElement('canvas');
