@@ -6,6 +6,7 @@
 * First visit: Title → Garage → Pick your ride. Later visits: Title "Race" goes straight to Pick your ride (last choice preselected, Enter to go).
 * **Pause** (Esc / Start): Resume, Restart, Quit to title. The race clock stops while paused.
 * **Restart** (the Restart button under the lap counter, Backspace or Select at any time in a race): straight back to the countdown in the same vehicle. For when a lap goes badly.
+* **Quit** (the Quit button under Restart): abandons the race and goes back to the title screen.
 
 ## Race rules
 * 3 laps. The clock starts on "GO" and stops when lap 3 crosses the line.

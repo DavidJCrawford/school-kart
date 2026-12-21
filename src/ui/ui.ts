@@ -318,10 +318,10 @@ export class Hud {
   private bannerTimer = 0; private bigTimer = 0; private deltaTimer = 0;
   private toMini: (x: number, z: number) => [number, number];
 
-  constructor(track: Track, kartColor: string, onRestart: () => void) {
+  constructor(track: Track, kartColor: string, onRestart: () => void, onQuit: () => void) {
     this.el = h(`
       <div class="hud" aria-hidden="true">
-        <div class="tl"><div class="cap">Lap</div><div class="lapc"></div><button class="restart" tabindex="-1">Restart <span class="key">⌫</span></button></div>
+        <div class="tl"><div class="cap">Lap</div><div class="lapc"></div><div class="hudbtns"><button class="restart" data-a="restart" tabindex="-1">Restart <span class="key">⌫</span></button><button class="restart quit" data-a="quit" tabindex="-1">Quit</button></div></div>
         <div class="tc"><div class="cap">Time</div><div class="outline cur"></div><div class="deltawrap"></div></div>
         <div class="tr best"><div class="cap">Best lap</div><div class="bestv"></div></div>
         <div class="bl"><canvas class="minimap" width="380" height="300"></canvas></div>
@@ -330,9 +330,11 @@ export class Hud {
         <div class="banner" hidden></div>
       </div>`);
     this.lapEl = this.el.querySelector('.lapc')!;
-    const rb = this.el.querySelector<HTMLButtonElement>('.restart')!;
-    rb.addEventListener('mousedown', e => e.preventDefault()); // never take focus: Space is the drift key
-    rb.addEventListener('click', () => { rb.blur(); onRestart(); });
+    for (const [a, fn] of [['restart', onRestart], ['quit', onQuit]] as const) {
+      const b = this.el.querySelector<HTMLButtonElement>(`[data-a=${a}]`)!;
+      b.addEventListener('mousedown', e => e.preventDefault()); // never take focus: Space is the drift key
+      b.addEventListener('click', () => { b.blur(); fn(); });
+    }
     this.timeEl = this.el.querySelector('.cur')!;
     this.bestEl = this.el.querySelector('.bestv')!;
     this.deltaEl = this.el.querySelector('.deltawrap')!;

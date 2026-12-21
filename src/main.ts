@@ -164,7 +164,11 @@ function startRace() {
   ui.clear();
   hud?.destroy();
   buildKartViews();
-  hud = new Hud(track, hex(kartById(profile.kart).body), () => { if (mode === 'race') startRace(); });
+  hud = new Hud(track, hex(kartById(profile.kart).body), () => { if (mode === 'race') startRace(); }, () => {
+    if (mode !== 'race') return;
+    sfx.engine(false, 0, 0, 0, false);
+    toTitle();
+  });
   ui.root.append(hud.el);
   const p = gridPose();
   kart.place(p.x, p.z, p.heading);
