@@ -2,12 +2,12 @@ import type { VehicleId } from './vehicles';
 
 /**
  * Engine voices, one per vehicle:
- * - racer: high-pitched screaming saw that climbs through gears and drops at each shift
+ * - racer: the original engine tone, a saw with a square an octave below, rising with speed
  * - electric: clean sine whine with a fifth and a shimmering octave, slight vibrato, nearly silent at rest
  * - truck: low distorted growl with a lumpy idle (amplitude wobble)
  */
 const VOICES: Record<VehicleId, { o1: OscillatorType; o2: OscillatorType; mix2: number; drive: number }> = {
-  racer: { o1: 'sawtooth', o2: 'square', mix2: 0.2, drive: 0 },
+  racer: { o1: 'sawtooth', o2: 'square', mix2: 0.35, drive: 0 },
   electric: { o1: 'sine', o2: 'triangle', mix2: 0.35, drive: 0 },
   truck: { o1: 'sawtooth', o2: 'square', mix2: 0.5, drive: 3.5 },
 };
@@ -108,20 +108,19 @@ export class Sfx {
     const t = this.ctx.currentTime;
     const sp = Math.abs(speed), k = 0.05;
     if (this.voice === 'racer') {
-      // seven short gears: pitch climbs within a gear and drops at each shift
-      const gear = Math.min(6, Math.floor(sp / 4.2)), inGear = Math.min(1, (sp - gear * 4.2) / 4.2);
-      const f = 300 + gear * 60 + inGear * 600 + throttle * 40 + (boost ? 120 : 0);
-      this.eng1.frequency.setTargetAtTime(f, t, 0.03);
-      this.eng2.frequency.setTargetAtTime(f * 2.003, t, 0.03);
+      // the original engine tone: saw plus a square an octave down, filter opening with throttle
+      const f = 55 + sp * 6.5 + (boost ? 40 : 0);
+      this.eng1.frequency.setTargetAtTime(f, t, k);
+      this.eng2.frequency.setTargetAtTime(f * 0.5, t, k);
       this.engFilter.type = 'lowpass';
-      this.engFilter.frequency.setTargetAtTime(1800 + throttle * 2600 + sp * 40, t, k);
-      this.engFilter.Q.value = 2;
+      this.engFilter.frequency.setTargetAtTime(500 + throttle * 900 + sp * 20, t, k);
+      this.engFilter.Q.value = 1;
       this.amDepth.gain.setTargetAtTime(0, t, k);
       this.vibDepth.gain.setTargetAtTime(0, t, k);
-      this.engGain.gain.setTargetAtTime(on ? 0.05 + throttle * 0.05 : 0, t, 0.08);
+      this.engGain.gain.setTargetAtTime(on ? 0.07 + throttle * 0.06 : 0, t, 0.08);
     } else if (this.voice === 'electric') {
       // smooth whine rising with speed, a fifth above and a bright octave, slight warble
-      const f = 220 + sp * 42 + (boost ? 120 : 0);
+      const f = 110 + sp * 20 + (boost ? 60 : 0);
       this.eng1.frequency.setTargetAtTime(f, t, k);
       this.eng2.frequency.setTargetAtTime(f * 1.5, t, k);
       this.eng3.frequency.setTargetAtTime(f * 2.01, t, k);

@@ -79,8 +79,8 @@ Six karts, cosmetic only (identical handling): Rocket (red), Sunny (yellow), Spl
 
 ## Audio
 Synthesised with Web Audio (no files). Each vehicle has its own engine voice:
-* **F1 Racer**: high-pitched screaming saw (about 300-1200 Hz) that climbs through seven short gears and drops at each shift.
-* **Tesla**: clean electronic whine (sine plus a fifth and a shimmering octave, slight vibrato), rising smoothly with speed and almost silent at rest.
+* **F1 Racer**: the original engine tone, a buzzy saw with a square an octave below (about 55-220 Hz), rising with speed.
+* **Tesla**: clean electronic whine (about 110-610 Hz; sine plus a fifth and a shimmering octave, slight vibrato), rising smoothly with speed and almost silent at rest.
 * **Mini Truck**: low growl (about 35-125 Hz) through soft distortion, with a lumpy wobble that quickens with revs.
 
 Also: tyre squeal while sliding, bump thud, countdown beeps, lap chime, finish fanfare. M to mute; remembered.
