@@ -6,7 +6,7 @@ import { bayPose, sailPoles, type Circle } from './collision';
 import type { Fence } from './fences';
 import { paintBlob, paintChecker, paintDetail, paintGround, paintRoofStripes, paintWindows, rng } from './ground-paint';
 
-const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; aniso?: number } = {}) => {
+export const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; aniso?: number } = {}) => {
   const t = new THREE.CanvasTexture(c);
   if (opts.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
   if (opts.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -17,7 +17,7 @@ const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; ani
 };
 
 /** Accumulates flat-shaded triangles with colour and uv. */
-class GeoBuilder {
+export class GeoBuilder {
   pos: number[] = []; nor: number[] = []; col: number[] = []; uv: number[] = [];
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
   private n = new THREE.Vector3(); private t = new THREE.Vector3();
@@ -73,7 +73,7 @@ function addWalls(pts: V2[], H: number, color: THREE.Color, walls: GeoBuilder) {
   }
 }
 
-function addBuilding(b: BuildingDef, walls: GeoBuilder, roofs: GeoBuilder) {
+export function addBuilding(b: BuildingDef, walls: GeoBuilder, roofs: GeoBuilder) {
   const pts = b.poly.map(pxToWorld);
   const H = b.height;
   const wallCol = new THREE.Color(b.wallColor);

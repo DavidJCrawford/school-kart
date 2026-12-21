@@ -97,7 +97,8 @@ export class Race {
     // wrong way
     const s = this.track.samples[idx];
     const vdot = this.kart.vx * s.tx + this.kart.vz * s.tz;
-    if (vdot < -2) this.wrongWayTicks++;
+    const offTrack = Math.hypot(this.kart.x - s.x, this.kart.z - s.z) > s.halfWidth + 8; // exploring, not racing backwards
+    if (vdot < -2 && !offTrack) this.wrongWayTicks++;
     else this.wrongWayTicks = Math.max(0, this.wrongWayTicks - 3);
   }
 

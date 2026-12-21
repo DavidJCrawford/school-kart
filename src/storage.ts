@@ -2,7 +2,14 @@ import type { VehicleId } from './game/vehicles';
 /** Versioned localStorage. Bump TRACK_VERSION when physics or the track change (bests and ghosts reset; the profile is kept). */
 const PROFILE_VERSION = 'v1';
 const TRACK_VERSION = 'v2';
-const key = (k: string) => `schoolkart.${k === 'profile' ? PROFILE_VERSION : TRACK_VERSION}.${k}`;
+const key = (k: string) => `schoolkart.${k === 'profile' || k === 'awards' ? PROFILE_VERSION : TRACK_VERSION}.${k}`;
+
+/** Fun awards for side quests, kept forever (not reset with the track version). */
+export type AwardId = 'pizza' | 'delivery';
+export const AWARDS: Record<AwardId, { name: string; how: string }> = {
+  pizza: { name: 'Pizza!', how: 'Drove up Clarkin Rd to the pizza shop at the roundabout' },
+  delivery: { name: 'Pizza Delivery!', how: 'Brought the pizza back to school' },
+};
 
 export interface Profile { nickname: string; kart: string; vehicle: VehicleId; ghost: boolean; muted: boolean; seenHelp: boolean }
 /** `vehicle` is what the best race was driven in (its ghost is shown as that vehicle). */
@@ -16,6 +23,14 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(key(k), JS
 export const store = {
   profile: (): Profile => read('profile', { nickname: '', kart: 'rocket', vehicle: 'racer', ghost: true, muted: false, seenHelp: false }),
   saveProfile: (p: Profile) => write('profile', p),
+  awards: (): AwardId[] => { try { const v = JSON.parse(localStorage.getItem(key('awards')) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } },
+  /** Records an award; true if it is new. */
+  addAward(id: AwardId): boolean {
+    const a = store.awards();
+    if (a.includes(id)) return false;
+    try { localStorage.setItem(key('awards'), JSON.stringify([...a, id])); } catch { /* blocked */ }
+    return true;
+  },
   best: (): Best | null => { const b = read<Best | null>('best', null); return b && b.totalTicks ? b : null; },
   saveBest: (b: Best) => write('best', b),
   ghost(): Float32Array | null {

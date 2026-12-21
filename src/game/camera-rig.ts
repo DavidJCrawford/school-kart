@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import { pxToWorld, WORLD } from './coords';
+import { EAST_RECT } from './east-data';
+
+/** Camera bounds: the school frame plus the east end along Clarkin Rd. */
+const BOUNDS = (() => {
+  const e = EAST_RECT.map(pxToWorld);
+  return { minX: Math.min(WORLD.minX, ...e.map(p => p.x)), maxX: Math.max(WORLD.maxX, ...e.map(p => p.x)), minZ: Math.min(WORLD.minZ, ...e.map(p => p.z)), maxZ: Math.max(WORLD.maxZ, ...e.map(p => p.z)) };
+})();
 import { MAP_RECT } from './site-data';
 
 export const FOV = 38;
@@ -69,8 +76,8 @@ export class CameraRig {
   }
 
   private place(x: number, z: number, h: number) {
-    x = Math.max(WORLD.minX + 20, Math.min(WORLD.maxX - 20, x));
-    z = Math.max(WORLD.minZ + 10, Math.min(WORLD.maxZ - 10, z));
+    x = Math.max(BOUNDS.minX + 20, Math.min(BOUNDS.maxX - 20, x));
+    z = Math.max(BOUNDS.minZ + 10, Math.min(BOUNDS.maxZ - 10, z));
     this.camera.position.set(x, h, z + h * Math.tan(TILT));
     this.camera.lookAt(x, 0, z);
   }

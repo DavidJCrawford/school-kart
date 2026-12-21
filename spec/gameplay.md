@@ -35,6 +35,9 @@ All about 4.5-5 m long, low-poly, one merged mesh each plus four wheels, coloure
 * **Tesla**: smooth electric saloon. No grille, slim swept headlights, all-glass roof and windscreen, short fastback tail with a lip spoiler, full-width tail lights, grey aero wheels. The name only: no badge or logo.
 * **Mini Truck**: a slammed 1980s compact pickup (the owner's reference photo). Boxy single cab, long bed with a black tonneau cover, chrome grille and bumpers, square headlights, gold pinstripe, body sitting low over polished chrome deep-dish wheels. No maker badge.
 
+## Pizza side quest and awards
+Drive out of the map along Clarkin Rd (east) and the east end appears. Drive onto the pizza spot in front of the pizza shop for the **Pizza!** award; a pizza box then rides on your roof. Drive back into the school grounds with it for the **Pizza Delivery!** award. Each award pops up in big letters with a fanfare. Awards are kept on the device forever and shown as stickers on the title screen, and on the results screen of the race they were earned in. The race clock keeps running; the side quest costs time. Off the track the "Wrong way" banner is not shown.
+
 ## Hay bales
 The round bales on the outside of tight field corners can be pushed anywhere. Each is a heavy body (3x the kart's mass) and hits are a momentum exchange, so they feel heavy:
 * ramming one at 20 m/s leaves the kart at about 2 m/s and sends the bale rolling about 3-5 m;

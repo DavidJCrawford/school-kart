@@ -17,6 +17,7 @@ license: MIT
 * [Reference imagery and map coordinates](site/reference-image.md) - Site px, how the satellite screenshots and OpenStreetMap were registered, and imagery rules.
 * [Buildings and landmarks](site/buildings.md) - Where outlines, footpaths and landmarks come from (OpenStreetMap plus hand tracing).
 * [Track route](site/track-route.md) - The lap, sector by sector: carpark, school, field, courts, driveway, Clarkin Rd.
+* [The east end of Clarkin Rd](site/east-end.md) - Hidden area out to the roundabout and shops; how it was traced; the pizza side quest.
 
 # Platform
 

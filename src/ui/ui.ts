@@ -2,7 +2,7 @@ import type { Input, UiAction } from '../game/input';
 import { KARTS, kartById, VEHICLES, type VehicleId } from '../game/kart-model';
 import { fmt, LAPS } from '../game/race';
 import type { Track } from '../game/track';
-import type { Best, Profile } from '../storage';
+import { AWARDS, type AwardId, type Best, type Profile } from '../storage';
 
 const h = (html: string) => {
   const t = document.createElement('template');
@@ -24,6 +24,8 @@ export interface ResultsData {
   newBestRace: boolean;
   newBestLap: boolean;
   previousBest: number | null;
+  /** awards earned during this race */
+  awards: AwardId[];
 }
 
 export class UI {
@@ -84,7 +86,7 @@ export class UI {
 
   get inMenu() { return !!this.screen; }
 
-  title(o: { best: Best | null; returning: boolean; onRace: () => void; onGarage: () => void; onHelp: () => void }) {
+  title(o: { best: Best | null; awards: AwardId[]; returning: boolean; onRace: () => void; onGarage: () => void; onHelp: () => void }) {
     const el = h(`
       <section class="screen scrim-left" aria-label="Title">
         <div class="title">
@@ -92,6 +94,7 @@ export class UI {
           <h1 class="wordmark">School<span>Kart</span></h1>
           <p class="lede">Three laps through the classrooms, across the field, over the courts and out along Clarkin Road. Beat your ghost, then send your time to your friends.</p>
           ${o.best ? `<div class="chip"><span>Your best</span><span class="display">${timeHTML(fmt(o.best.totalTicks))}</span></div>` : ''}
+          ${o.awards.length ? `<div class="awards">${o.awards.map(a => `<span class="award" title="${esc(AWARDS[a].how)}">🍕 ${esc(AWARDS[a].name)}</span>`).join('')}</div>` : ''}
           <div class="actions">
             <button class="btn primary" data-a="race" autofocus>${o.returning ? 'Race' : 'Start'}</button>
             <button class="btn ghost" data-a="garage">Garage</button>
@@ -253,6 +256,7 @@ export class UI {
               <div class="display total">${timeHTML(fmt(d.totalTicks))}</div>
               <div class="who">${esc(d.nickname || 'Driver')} · ${esc(d.kartName)}${diff != null && !d.newBestRace ? (diff === 0 ? ' · equal to your best!' : ` · ${(diff / 120).toFixed(3)} s off your best`) : ''}</div>
             </div>
+            ${d.awards.length ? `<div class="awards">${d.awards.map(a => `<span class="award">🍕 ${esc(AWARDS[a].name)}</span>`).join('')}</div>` : ''}
             <ul class="laps">
               ${d.lapTicks.map((t, i) => `<li class="${i === bestIdx ? 'best' : ''}"><span>Lap ${i + 1}${i === bestIdx ? (d.newBestLap ? ' · new best lap!' : ' · fastest') : ''}</span>${timeHTML(fmt(t))}</li>`).join('')}
             </ul>

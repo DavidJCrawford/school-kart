@@ -8,6 +8,9 @@ import { buildWorld } from './game/world';
 import { buildFences } from './game/fences';
 import { Bales } from './game/bales';
 import { Cones } from './game/cones';
+import { EastEnd, pizzaLid } from './game/east';
+import { SCHOOL_POLY } from './game/site-data';
+import { pointInPolyPx, xToPx, zToPy } from './game/coords';
 import { DT, Kart, type Controls } from './game/physics';
 import { makeKart, kartById, vehicleById, vehicleThumbs, type KartView, type VehicleId } from './game/kart-model';
 import { Particles, SkidMarks } from './game/effects';
@@ -17,7 +20,7 @@ import { Sfx } from './game/audio';
 import { AdaptiveQuality } from './game/quality';
 import { Race, GO_TICK, LAPS } from './game/race';
 import { Hud, UI, type ResultsData } from './ui/ui';
-import { store, type Profile } from './storage';
+import { AWARDS, store, type AwardId, type Profile } from './storage';
 import { renderShareCard, shareText } from './share/share-card';
 import { canNativeShare, copyPicture, fileFor, nativeShare, openEmail, openWhatsApp, savePicture } from './share/share';
 import { fmt } from './game/race';
@@ -43,6 +46,10 @@ const cones = new Cones(track, colliders);
 scene.add(cones.mesh);
 const bales = new Bales(track, colliders);
 scene.add(bales.mesh);
+// the east end of Clarkin Rd (roundabout and shops), revealed when the player drives out to it
+const east = new EastEnd();
+scene.add(east.group);
+track.extraSurface = east.surfaceAt;
 const rig = new CameraRig(innerWidth / innerHeight);
 const particles = new Particles();
 const skids = new SkidMarks();
@@ -55,6 +62,57 @@ const ui = new UI(input);
 ui.onClick = () => sfx.ui();
 
 let profile: Profile = store.profile();
+
+// ---------- Pizza side quest ----------
+type PizzaState = 'none' | 'carrying' | 'delivered';
+let pizza: PizzaState = 'none';
+let raceAwards: AwardId[] = [];
+let shownWrongWay = false;
+const pizzaBox = (() => {
+  const lid = new THREE.CanvasTexture(pizzaLid());
+  lid.colorSpace = THREE.SRGBColorSpace;
+  const side = new THREE.MeshLambertMaterial({ color: 0xf4efe4 });
+  return new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.16, 1.0), [side, side, new THREE.MeshLambertMaterial({ map: lid }), side, side, side]);
+})();
+/** Put the pizza box on (or take it off) the player's vehicle roof. */
+function carryPizza(on: boolean) {
+  pizzaBox.removeFromParent();
+  if (!on || !kartView) return;
+  const box = new THREE.Box3().setFromObject(kartView.body.children[0]);
+  const top = (box.max.y - kartView.root.position.y);
+  pizzaBox.position.set(-0.2, top + 0.08, 0);
+  pizzaBox.rotation.set(0, 0.3, 0);
+  kartView.body.add(pizzaBox);
+}
+function award(id: AwardId) {
+  raceAwards.push(id);
+  const fresh = store.addAward(id);
+  sfx.fanfare();
+  hud?.big(AWARDS[id].name, true, 2200);
+  hud?.banner(id === 'pizza' ? (fresh ? 'Award unlocked! Now deliver it to school' : 'Now deliver it to school!') : fresh ? 'Award unlocked!' : 'Delivered!', false, 3200);
+}
+function resetSideQuests() {
+  pizza = 'none';
+  raceAwards = [];
+  shownWrongWay = false;
+  carryPizza(false);
+  east.reset();
+}
+/** Reveal the east end, pick up the pizza at the shops, deliver it to school. */
+function sideQuests() {
+  if (!east.revealed && east.near(kart.x, kart.z)) east.reveal();
+  if (east.revealed && pizza === 'none' && Math.hypot(kart.x - east.pizzaSpot.x, kart.z - east.pizzaSpot.z) < 4.5) {
+    pizza = 'carrying';
+    east.setPizzaWaiting(false);
+    carryPizza(true);
+    award('pizza');
+  }
+  if (pizza === 'carrying' && pointInPolyPx(xToPx(kart.x), zToPy(kart.z), SCHOOL_POLY)) {
+    pizza = 'delivered';
+    carryPizza(false);
+    award('delivery');
+  }
+}
 sfx.setMuted(profile.muted);
 
 const kart = new Kart();
@@ -115,8 +173,10 @@ function toTitle() {
   setLamps(0);
   ghostView.root.visible = false;
   const p = gridPose(); kart.place(p.x, p.z, p.heading);
+  resetSideQuests();
   ui.title({
     best: store.best(),
+    awards: store.awards(),
     returning: !!profile.nickname,
     onRace: () => { sfx.unlock(); profile.nickname ? toPicker() : toGarage(true); },
     onGarage: () => { sfx.unlock(); toGarage(false); },
@@ -178,6 +238,7 @@ function startRace() {
   rig.snap(p.x, p.z);
   if (mode === 'menu') rig.startIntro();
   particles.clear(); skids.clear(); cones.reset(); bales.reset();
+  resetSideQuests();
   setLamps(0);
   const best = store.best();
   const ghost = profile.ghost ? store.ghost() : null;
@@ -220,7 +281,7 @@ function onFinish() {
   if (newBestRace) store.saveGhost(race.recording());
   lastResults = {
     nickname: profile.nickname, kartName: `${kartById(profile.kart).name} ${vehicleById(profile.vehicle).name}`, totalTicks: total, lapTicks: laps,
-    newBestRace, newBestLap, previousBest: prev?.totalTicks ?? null,
+    newBestRace, newBestLap, previousBest: prev?.totalTicks ?? null, awards: [...raceAwards],
   };
 }
 
@@ -339,6 +400,7 @@ function simStep() {
   race.step(input.throttleHeld || (autopilot && race.tick > GO_TICK - 20));
   kart.step(ctl, track, colliders);
   if (kart.hitSpeed > 3) { sfx.bump(kart.hitSpeed); rig.bump(kart.hitSpeed); }
+  if (race.phase === 'racing') sideQuests();
   bales.update(1 / 120); // in the fixed step so pushes are deterministic
   const baleHit = bales.collide(kart);
   for (const b of bales.movers()) cones.collide(b);
@@ -407,7 +469,8 @@ function frame(now: number) {
       speed: kart.speed, charge: kart.drifting ? kart.charge : 0, boosting: kart.boostTime > 0,
       kart: { x, z }, ghost: g,
     });
-    if (race.phase === 'racing') hud?.banner(race.wrongWay ? 'Wrong way!' : null, true, 0);
+    // only touch the banner when the wrong-way state changes, so other banners can show
+    if (race.phase === 'racing' && race.wrongWay !== shownWrongWay) { shownWrongWay = race.wrongWay; hud?.banner(shownWrongWay ? 'Wrong way!' : null, true, 0); }
     if (race.phase === 'countdown' && race.tick < GO_TICK) { /* waiting */ }
     // grab the share-card frame once the kart has rolled clear of the gantry
     if (race.phase === 'finished' && finishAt && !frameCopy && now - finishAt > 900) captureFrame = true;
@@ -427,6 +490,7 @@ function frame(now: number) {
 
   if (mode === 'race') effects(dt); else particles.update(dt);
   cones.update(dt);
+  east.animate(dt, time);
 
   renderer.render(scene, overviewCam ?? rig.camera);
   if (captureFrame) {
@@ -442,7 +506,7 @@ requestAnimationFrame(frame);
 
 // Expose for debugging in dev
 if (import.meta.env.DEV || params.has('test')) Object.assign(window, {
-  kart, track, race: () => race, renderer, scene, rig, startRace, cones, bales,
+  kart, track, race: () => race, renderer, scene, rig, startRace, cones, bales, east,
   setAutopilot: (on: boolean) => (autopilot = on),
   /** run the simulation synchronously for n seconds (tests: hidden tabs throttle rAF) */
   frame: (n = 1) => { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },

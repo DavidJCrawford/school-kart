@@ -36,8 +36,11 @@ Start/finish checkered strip and light gantry on the front forecourt; carpark ba
 
 Clarkin Rd and its footpaths are painted on top of the school's asphalt yards, so the forecourt and driveway stop at the footpath.
 
+## The east end (hidden)
+Past the map's east edge, Clarkin Rd carries on about 300 m to the Hukanui Rd roundabout (drivable all the way round) and the Davies Corner shops. Houses line both sides, and there is a pizza shop with a painted pickup spot in its carpark. The area is hidden until the kart comes within about 30 m of the edge. Then it fades in and its buildings rise out of the ground over about a second. It hides again at the start of each race and on the title screen. Details in `kb/site/east-end.md`.
+
 ## Map edge
-The whole map is one rectangle square to the school (rotated 16.1° like the school's fences): from the north fence to just past Clarkin Rd's south footpath, between the school's west and east fences (about 205 m x 285 m; `MAP_RECT` in `site-data.ts`). Everything inside it is modelled, including the neighbouring lots and the full width of Clarkin Rd; outside is plain hedge green. Invisible walls along its edges keep the kart in. Trees whose canopy would cross an edge are pulled in, and fences stop at the edge.
+The whole map is one rectangle square to the school (rotated 16.1° like the school's fences): from the north fence to just past Clarkin Rd's south footpath, between the school's west and east fences (about 205 m x 285 m; `MAP_RECT` in `site-data.ts`). Everything inside it is modelled, including the neighbouring lots and the full width of Clarkin Rd; outside is plain hedge green. Invisible walls along its edges keep the kart in, except where Clarkin Rd and its verges run on into the east end. Trees whose canopy would cross an edge are pulled in, and fences stop at the edge.
 
 ## Checking
 `npm run check-track` reports places where the track's edges touch something solid. `npx tsx scripts/clearance.ts` measures the free space either side of every control point and sample, with a suggested centre.

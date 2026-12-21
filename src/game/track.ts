@@ -158,8 +158,13 @@ export class Track {
     return m.data[(v * m.w + u) * 4];
   }
 
+  /** Optional lookup for areas outside the school map (the east end); returns null elsewhere. */
+  extraSurface: ((x: number, z: number) => Surface | null) | null = null;
+
   surfaceAt(x: number, z: number): Surface {
     if (!this.surf) return Surface.Asphalt;
+    const ex = this.extraSurface?.(x, z);
+    if (ex != null) return ex;
     const r = this.code(x, z);
     // nearest code (edges are anti-aliased)
     let best: Surface = Surface.Grass, bd = Infinity;

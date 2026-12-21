@@ -13,6 +13,8 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/physics.ts` | Kart state and fixed-step update |
 | `game/collision.ts` | Circle vs OBB/circle resolution |
 | `game/world.ts` | Builds the three.js scene (ground, buildings from outlines, fences, trees, props) |
+| `game/east-data.ts` | The east end's traced geometry (in image px of the owner's close-up, converted to site px), the combined world outline, and the pizza spot |
+| `game/east.ts` | Builds the east end (own ground texture, buildings, trees, parked cars, pizza sign and floating pizza box), its surfaces, and the reveal animation |
 | `game/bales.ts` | Pushable hay bales: heavy rolling discs with momentum exchange, bale-bale and wall bounces, cone knocking; stepped in the fixed 120 Hz sim |
 | `game/fences.ts` | Fence lines, with gates cut where the lap crosses |
 | `game/vehicles.ts` | The three vehicles and their 1-5 stats |

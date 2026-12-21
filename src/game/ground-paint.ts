@@ -1,8 +1,9 @@
 import {
   ASPHALT_POLYS, BAYS, ALL_BUILDINGS, FRONT_LOTS, POOLS, CLARKIN_ROAD, CONCRETE_POLYS, COURTS, COURTYARD_GARDEN, FIELD_POLY, GARDEN_POLYS, LAWN_POLYS,
-  OVAL, PARKED_CARS, PATHS, PLAYGROUND_POLY, PROPS, SHADE_SAILS, TREES, VISIBLE_POLYS, WICKET, type Px,
+  MAP_RECT, OVAL, PARKED_CARS, PATHS, PLAYGROUND_POLY, PROPS, SHADE_SAILS, TREES, VISIBLE_POLYS, WICKET, type Px,
 } from './site-data';
 import { M_PER_PX, SITE, xToPx, zToPy } from './coords';
+import { EAST_UV, SCHOOL_UV, fromUV } from './east-data';
 import type { Track } from './track';
 
 /** Ground texture size; covers the SITE frame. */
@@ -23,19 +24,19 @@ export function rng(seed: number) {
   };
 }
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
-function poly(ctx: Ctx, pts: readonly Px[]) {
+export function poly(ctx: Ctx, pts: readonly Px[]) {
   ctx.beginPath();
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
-function line(ctx: Ctx, pts: readonly Px[]) {
+export function line(ctx: Ctx, pts: readonly Px[]) {
   ctx.beginPath();
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 }
 /** offset a polyline sideways by d px (positive = right of travel, y down) */
-function offsetLine(pts: readonly Px[], d: number): Px[] {
+export function offsetLine(pts: readonly Px[], d: number): Px[] {
   return pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
@@ -44,7 +45,7 @@ function offsetLine(pts: readonly Px[], d: number): Px[] {
 }
 
 /** Scatter soft blotches over whatever is currently clipped. */
-function blotches(ctx: Ctx, rand: () => number, n: number, colors: string[], rMin: number, rMax: number, alpha: number) {
+export function blotches(ctx: Ctx, rand: () => number, n: number, colors: string[], rMin: number, rMax: number, alpha: number) {
   ctx.save();
   ctx.globalAlpha = alpha;
   for (let i = 0; i < n; i++) {
@@ -55,7 +56,7 @@ function blotches(ctx: Ctx, rand: () => number, n: number, colors: string[], rMi
   }
   ctx.restore();
 }
-function speckle(ctx: Ctx, rand: () => number, n: number, colors: string[], size: number) {
+export function speckle(ctx: Ctx, rand: () => number, n: number, colors: string[], size: number) {
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
     ctx.fillRect(SITE.minX + rand() * (SITE.maxX - SITE.minX), SITE.minY + rand() * (SITE.maxY - SITE.minY), size * (0.5 + rand()), size * (0.5 + rand()));
@@ -291,7 +292,10 @@ export function paintGround(track: Track): HTMLCanvasElement {
   // Boundary line between the school and the outside
   ctx.strokeStyle = 'rgba(30,50,25,0.35)';
   ctx.lineWidth = 5;
-  for (const p of VISIBLE_POLYS) { poly(ctx, p); ctx.stroke(); }
+  // (left open where the map joins the east end, so the two read as one place once it appears)
+  const [a, b, cc, d] = MAP_RECT;
+  const join = fromUV(SCHOOL_UV.u1, EAST_UV.v0);
+  line(ctx, [join, b, a, d, cc]); ctx.stroke();
   return c;
 }
 

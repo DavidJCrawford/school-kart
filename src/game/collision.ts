@@ -1,4 +1,5 @@
-import { BAYS, ALL_BUILDINGS, MAP_RECT, PARKED_CARS, PROPS, SHADE_SAILS, TREES } from './site-data';
+import { BAYS, ALL_BUILDINGS, PARKED_CARS, PROPS, SHADE_SAILS, TREES } from './site-data';
+import { EAST_BUILDINGS, EAST_CAR_POSES, EAST_RECT, EAST_TREES, WORLD_OUTLINE } from './east-data';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, WORLD, type V2 } from './coords';
 import type { Track } from './track';
 import type { Fence } from './fences';
@@ -34,6 +35,12 @@ export function sailPoles(track: Track) {
   return out;
 }
 
+/** Hard outer limits: the school frame plus the east end. */
+const LIMITS = (() => {
+  const e = EAST_RECT.map(pxToWorld);
+  return { minX: Math.min(WORLD.minX, ...e.map(p => p.x)), maxX: Math.max(WORLD.maxX, ...e.map(p => p.x)), minZ: Math.min(WORLD.minZ, ...e.map(p => p.z)), maxZ: Math.max(WORLD.maxZ, ...e.map(p => p.z)) };
+})();
+
 /** Static world colliders with a coarse grid for quick queries. */
 export class Colliders {
   boxes: Box[] = [];
@@ -64,7 +71,11 @@ export class Colliders {
       if (n.i >= 0 && n.dist < 16) this.circles.push({ x: wx, z: wz, r: 0.8 });
     }
     for (const f of fences) this.addLoop(f.pts, false);
-    this.addLoop(MAP_RECT.map(pxToWorld), true); // invisible walls at the map's edge
+    // the east end along Clarkin Rd: houses, shops, parked cars and trees
+    for (const b of EAST_BUILDINGS) this.addLoop(b.poly.map(pxToWorld), true);
+    for (const c of EAST_CAR_POSES) this.boxes.push({ cx: pxToX(c.x), cz: pxToZ(c.y), hx: 2.15, hz: 0.95, c: Math.cos(c.rot), s: Math.sin(c.rot) });
+    for (const [x, y] of EAST_TREES) this.circles.push({ x: pxToX(x), z: pxToZ(y), r: 0.8 });
+    this.addLoop(WORLD_OUTLINE.map(pxToWorld), true); // invisible walls at the edge of the school map and the east end
     this.circles.push(...extraCircles);
     this.buildGrid();
   }
@@ -128,10 +139,10 @@ export class Colliders {
     // world border
     const pad = 2;
     const border = (nx: number, nz: number, depth: number) => { if (depth > 0) apply({ nx, nz, depth }); };
-    border(1, 0, WORLD.minX + pad - (pos.x - radius));
-    border(-1, 0, pos.x + radius - (WORLD.maxX - pad));
-    border(0, 1, WORLD.minZ + pad - (pos.z - radius));
-    border(0, -1, pos.z + radius - (WORLD.maxZ - pad));
+    border(1, 0, LIMITS.minX + pad - (pos.x - radius));
+    border(-1, 0, pos.x + radius - (LIMITS.maxX - pad));
+    border(0, 1, LIMITS.minZ + pad - (pos.z - radius));
+    border(0, -1, pos.z + radius - (LIMITS.maxZ - pad));
     return strongest;
   }
 
