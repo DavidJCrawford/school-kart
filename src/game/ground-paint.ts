@@ -199,25 +199,26 @@ export function paintGround(track: Track): HTMLCanvasElement {
   const g = COURTYARD_GARDEN;
   ctx.beginPath(); ctx.moveTo(g[0][0], g[0][1]); ctx.lineTo(g[2][0], g[2][1]); ctx.moveTo(g[1][0], g[1][1]); ctx.lineTo(g[3][0], g[3][1]); ctx.stroke();
 
-  // Courts: fenced block of four, tennis lines in white, netball in yellow
+  // Courts: fenced block of four in faded sage acrylic (matched to the owner's photo), tennis lines in white, netball in pale yellow
   {
     const [a, b, , d] = COURTS;
     const ux = [(b[0] - a[0]), (b[1] - a[1])], vx = [(d[0] - a[0]), (d[1] - a[1])];
     const W = Math.hypot(ux[0], ux[1]), H = Math.hypot(vx[0], vx[1]);
     ctx.save();
     ctx.transform(ux[0] / W, ux[1] / W, vx[0] / H, vx[1] / H, a[0], a[1]);
-    ctx.fillStyle = '#6f9e84';
+    ctx.fillStyle = '#b4bf9c';
     ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(150,110,80,0.45)'; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, W - 5, H - 5); // reddish dirt along the fence
     const m = 10, ch = (H - m * 2) / 4;
     for (let k = 0; k < 4; k++) {
       const y0 = m + k * ch;
-      ctx.fillStyle = k % 2 ? '#3f7fa8' : '#4a86ad';
+      ctx.fillStyle = k % 2 ? '#9fb2a0' : '#a5b7a3';
       ctx.fillRect(m + 6, y0 + 4, W - m * 2 - 12, ch - 8);
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(245,248,240,0.85)'; ctx.lineWidth = 1.6;
       ctx.strokeRect(m + 6, y0 + 4, W - m * 2 - 12, ch - 8);
       ctx.beginPath(); ctx.moveTo(m + 6, y0 + ch / 2); ctx.lineTo(W - m - 6, y0 + ch / 2); ctx.stroke(); // net
       ctx.beginPath(); ctx.moveTo(W / 2, y0 + ch * 0.2); ctx.lineTo(W / 2, y0 + ch * 0.8); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,214,90,0.8)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(240,225,160,0.7)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(W / 2, y0 + ch / 2, 9, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();

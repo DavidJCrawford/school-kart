@@ -32,7 +32,7 @@ A coarse surface map (2 cells per metre) is painted from the same polygons as th
 * World border: an invisible wall at the map bounds.
 
 ## Dressing
-Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts; playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Along Clarkin Rd, the residential lots in front of the school (both sides of the driveway) have generic hip-roofed houses, sheds, concrete driveways, a pool and timber lot fences, traced from the owner's close-up (`kb/site/buildings.md`). 
+Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts in faded sage-green acrylic (pale white tennis and yellow netball lines, matched to the owner's photo); playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Along Clarkin Rd, the residential lots in front of the school (both sides of the driveway) have generic hip-roofed houses, sheds, concrete driveways, a pool and timber lot fences, traced from the owner's close-up (`kb/site/buildings.md`). 
 
 Clarkin Rd and its footpaths are painted on top of the school's asphalt yards, so the forecourt and driveway stop at the footpath.
 
