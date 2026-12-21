@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, PARKED_CARS, PROPS, SHADE_SAILS, TREES, type BuildingDef } from './site-data';
+import { ALL_BUILDINGS, PARKED_CARS, PROPS, SHADE_SAILS, TREES, type BuildingDef } from './site-data';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, WORLD, type V2 } from './coords';
 import type { Track } from './track';
 import { bayPose, sailPoles, type Circle } from './collision';
@@ -294,7 +294,7 @@ export function buildWorld(track: Track, fences: Fence[]): World {
 
   // Buildings
   const walls = new GeoBuilder(), roofs = new GeoBuilder();
-  for (const b of BUILDINGS) addBuilding(b, walls, roofs);
+  for (const b of ALL_BUILDINGS) addBuilding(b, walls, roofs);
   const wallTex = keep(tex(paintWindows(), { repeat: true }));
   scene.add(new THREE.Mesh(keep(walls.build()), keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: wallTex }))));
   const roofTex = keep(tex(paintRoofStripes(), { repeat: true }));

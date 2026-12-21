@@ -141,3 +141,29 @@ kbd { display: inline-block; min-width: 26px; text-align: center; font: 700 13px
   .panel { padding: var(--s5); }
   .results .total { font-size: 64px; }
 }
+
+/* Ride picker */
+.panel.picker { max-width: min(96vw, 980px); }
+.vcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
+.vcard { appearance: none; display: grid; gap: var(--s2); align-content: start; padding: var(--s3) var(--s3) var(--s4); border: var(--outline); border-radius: var(--r-panel); background: var(--paper); color: var(--ink); box-shadow: var(--bevel); cursor: pointer; text-align: left; font: inherit; outline: none; transition: transform 120ms var(--ease-out), background-color 160ms; }
+.vcard img { width: 100%; height: auto; aspect-ratio: 28 / 17; border-radius: 12px; background: linear-gradient(oklch(92% 0.04 140), oklch(84% 0.08 140)); }
+.vcard:hover { transform: translateY(-2px); }
+.vcard[aria-pressed='true'] { background: var(--yellow); }
+.vcard:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+.vcard .vname { font: 800 26px var(--font-display); font-stretch: 90%; line-height: 1; margin-top: var(--s1, 4px); }
+.vcard .vblurb { font-size: 14px; line-height: 1.35; color: var(--ink-soft); min-height: 2.7em; }
+.vcard .stats { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--s3); align-items: center; font-size: 13px; font-weight: 700; }
+.vcard .pips { display: flex; gap: 4px; }
+.vcard .pips i { flex: 1; height: 10px; border-radius: 4px; background: oklch(24% 0.06 265 / 0.14); }
+.vcard .pips i.on { background: var(--red); }
+.colours { display: flex; gap: var(--s3); flex-wrap: wrap; }
+.colour { appearance: none; width: 48px; height: 48px; border-radius: 14px; border: var(--outline); box-shadow: var(--bevel); font: 800 18px var(--font-display); cursor: pointer; outline: none; }
+.colour[aria-pressed='true'] { outline: 4px solid var(--ink); outline-offset: 3px; }
+.colour:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+@media (max-width: 760px) { .vcards { grid-template-columns: 1fr; } .vcard img { display: none; } }
+
+/* HUD restart */
+#ui > .hud .restart { pointer-events: auto; }
+.hud .restart { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--s3); height: 34px; padding: 0 12px; border-radius: 999px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font: 800 15px var(--font-display); font-stretch: 90%; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.hud .restart:hover { background: var(--yellow); }
+.hud .restart .key { font: 700 11px var(--font-ui); border: 2px solid currentColor; border-radius: 5px; padding: 0 4px; opacity: 0.75; }

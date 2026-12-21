@@ -8,7 +8,7 @@ import { buildWorld } from './game/world';
 import { buildFences } from './game/fences';
 import { Cones } from './game/cones';
 import { DT, Kart, type Controls } from './game/physics';
-import { makeKart, kartById, type KartView } from './game/kart-model';
+import { makeKart, kartById, vehicleById, vehicleThumbs, type KartView, type VehicleId } from './game/kart-model';
 import { Particles, SkidMarks } from './game/effects';
 import { CameraRig, FOV } from './game/camera-rig';
 import { Input } from './game/input';
@@ -57,12 +57,19 @@ sfx.setMuted(profile.muted);
 const kart = new Kart();
 let kartView: KartView;
 let ghostView: KartView;
+let builtFor = '';
+/** (Re)build the player's vehicle and the ghost (shown as whatever the best race was driven in). */
 function buildKartViews() {
+  const ghostVehicle: VehicleId = store.best()?.vehicle ?? profile.vehicle;
+  const k = `${profile.kart}/${profile.vehicle}/${ghostVehicle}`;
+  kart.vehicle = vehicleById(profile.vehicle);
+  if (k === builtFor) return;
+  builtFor = k;
   if (kartView) { scene.remove(kartView.root); kartView.dispose(); }
   if (ghostView) { scene.remove(ghostView.root); ghostView.dispose(); }
   const style = kartById(profile.kart);
-  kartView = makeKart(style);
-  ghostView = makeKart(style, true);
+  kartView = makeKart(style, profile.vehicle);
+  ghostView = makeKart(style, ghostVehicle, true);
   ghostView.root.visible = false;
   scene.add(kartView.root, ghostView.root);
 }
@@ -107,7 +114,7 @@ function toTitle() {
   ui.title({
     best: store.best(),
     returning: !!profile.nickname,
-    onRace: () => { sfx.unlock(); profile.nickname ? startRace() : toGarage(true); },
+    onRace: () => { sfx.unlock(); profile.nickname ? toPicker() : toGarage(true); },
     onGarage: () => { sfx.unlock(); toGarage(false); },
     onHelp: () => ui.help(toTitle),
   });
@@ -120,11 +127,32 @@ function toGarage(firstTime: boolean) {
     firstTime,
     onBack: toTitle,
     onDone: p => {
-      const kartChanged = p.kart !== profile.kart;
       profile = p;
       store.saveProfile(profile);
       sfx.setMuted(profile.muted);
-      if (kartChanged) buildKartViews();
+      toPicker();
+    },
+  });
+}
+
+const thumbCache = new Map<string, Record<VehicleId, string>>();
+/** Before every race: choose a vehicle and colour. */
+function toPicker() {
+  mode = 'menu';
+  race = null;
+  hud?.destroy(); hud = null;
+  ghostView.root.visible = false;
+  ui.picker(profile, {
+    thumbs: colour => {
+      let t = thumbCache.get(colour);
+      if (!t) thumbCache.set(colour, (t = vehicleThumbs(kartById(colour))));
+      return t;
+    },
+    onBack: toTitle,
+    onGo: p => {
+      profile = p;
+      store.saveProfile(profile);
+      buildKartViews();
       startRace();
     },
   });
@@ -134,7 +162,8 @@ function startRace() {
   sfx.unlock();
   ui.clear();
   hud?.destroy();
-  hud = new Hud(track, hex(kartById(profile.kart).body));
+  buildKartViews();
+  hud = new Hud(track, hex(kartById(profile.kart).body), () => { if (mode === 'race') startRace(); });
   ui.root.append(hud.el);
   const p = gridPose();
   kart.place(p.x, p.z, p.heading);
@@ -178,10 +207,11 @@ function onFinish() {
     bestLapTicks: newBestLap ? bestLap : prev!.bestLapTicks,
     races: (prev?.races ?? 0) + 1,
     date: newBestRace ? new Date().toISOString() : prev!.date,
+    vehicle: newBestRace ? profile.vehicle : prev!.vehicle ?? profile.vehicle,
   });
   if (newBestRace) store.saveGhost(race.recording());
   lastResults = {
-    nickname: profile.nickname, kartName: kartById(profile.kart).name, totalTicks: total, lapTicks: laps,
+    nickname: profile.nickname, kartName: `${kartById(profile.kart).name} ${vehicleById(profile.vehicle).name}`, totalTicks: total, lapTicks: laps,
     newBestRace, newBestLap, previousBest: prev?.totalTicks ?? null,
   };
 }
@@ -190,7 +220,7 @@ function showResults() {
   if (!lastResults) return;
   mode = 'results';
   hud?.destroy(); hud = null;
-  ui.results(lastResults, { onShare: openShare, onAgain: startRace, onGarage: () => toGarage(false) });
+  ui.results(lastResults, { onShare: openShare, onAgain: toPicker, onGarage: () => toGarage(false) });
 }
 
 let shareUrl: string | null = null;

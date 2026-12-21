@@ -27,7 +27,7 @@ license: MIT
 # Tech
 
 * [three.js rendering approach](tech/threejs-rendering.md) - Scene structure, draw-call budget and the tricks we use to look 3D cheaply.
-* [Arcade kart physics](tech/kart-physics.md) - The handling model and its tuning constants.
+* [Arcade kart physics](tech/kart-physics.md) - The handling model, vehicle stats, dirt slides and tuning constants.
 * [Ghost replays](tech/ghost-replays.md) - How personal-best ghosts are recorded and stored.
 
 # Design
@@ -43,3 +43,4 @@ license: MIT
 * [ADR-004 Share card rendered on a 2D canvas](decisions/adr-004-share-card.md) - How the "screenshot" for sharing is made.
 * [ADR-005 Keyboard and gamepad only](decisions/adr-005-controls.md) - Input scope for v1.
 * [ADR-006 OpenStreetMap outlines, school rectangle only, marked track](decisions/adr-006-osm-outlines-school-only.md) - Accuracy, what is shown, and how the lap is marked.
+* [ADR-007 Three vehicles with small stat differences](decisions/adr-007-vehicles.md) - F1 racer, electric car, mini truck; picked before every race.

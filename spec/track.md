@@ -32,7 +32,7 @@ A coarse surface map (2 cells per metre) is painted from the same polygons as th
 * World border: an invisible wall at the map bounds.
 
 ## Dressing
-Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts; playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Nothing outside the school rectangle is modelled: it is plain hedge green.
+Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts; playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Along Clarkin Rd, the residential lots in front of the school (both sides of the driveway) have generic hip-roofed houses, sheds, concrete driveways, a pool and timber lot fences, traced from the owner's close-up (`kb/site/buildings.md`). Nothing else outside the school rectangle is modelled: it is plain hedge green.
 
 ## Checking
 `npm run check-track` reports places where the track's edges touch something solid. `npx tsx scripts/clearance.ts` measures the free space either side of every control point and sample, with a suggested centre.

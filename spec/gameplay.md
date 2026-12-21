@@ -1,11 +1,11 @@
 # Gameplay
 
 ## Flow
-`Title → Garage (nickname + kart) → Countdown → Race (3 laps) → Results → (Share | Race again | Garage)`
+`Title → Garage (nickname, first visit) → Pick your ride → Countdown → Race (3 laps) → Results → (Share | Race again → Pick your ride | Garage)`
 
-* First visit: Title → Garage. Later visits: Title shows "Race" (straight to countdown with saved kart) and "Garage".
+* First visit: Title → Garage → Pick your ride. Later visits: Title "Race" goes straight to Pick your ride (last choice preselected, Enter to go).
 * **Pause** (Esc / Start): Resume, Restart, Quit to title. The race clock stops while paused.
-* **Quick restart** (Backspace or Select at any time in a race): straight back to the countdown.
+* **Restart** (the Restart button under the lap counter, Backspace or Select at any time in a race): straight back to the countdown in the same vehicle. For when a lap goes badly.
 
 ## Race rules
 * 3 laps. The clock starts on "GO" and stops when lap 3 crosses the line.
@@ -17,8 +17,26 @@
 ## Countdown
 A 3-light gantry over the start line. 3, 2, 1 lights + beeps at 0.8 s intervals, then GO. Holding accelerate during the countdown is allowed (no jump-start penalty in v1). Pressing accelerate in the last 0.25 s before "GO" (and holding it) gives a perfect-start boost.
 
+## Vehicles
+Picked before every race, with one of six colours. Three stats, 1-5:
+
+| Vehicle | Top speed | Acceleration | Grip | Character |
+|---------|-----------|--------------|------|-----------|
+| F1 Racer | 5 | 3 | 4 | Fastest flat out, slower to get going |
+| Electric | 3 | 5 | 4 | Instant shove off the line and out of corners (a generic electric car, no brand) |
+| Mini Truck | 4 | 4 | 3 | Big tyres: 12 % faster than the others on grass and dirt, slides more |
+
+Each point away from 4 changes top speed by 3.5 %, acceleration by 10 % and grip by 10 %. The differences are deliberately small: lap times are within about a second of each other.
+
+## Dirt handling
+The kart keeps its momentum when it turns, and grip pulls the slide back in line, so low grip means a real slide. On the field's dirt:
+* steering hard (more than about half lock) above 9 m/s swings the tail out on its own (a power slide, about 45° at full lock);
+* holding drift gives an even bigger, controllable slide (about 60°) and charges the mini-turbo 30 % faster;
+* steering is 30 % quicker so you can catch and hold the slide.
+On asphalt the kart only twitches a few degrees unless you drift.
+
 ## Ghost
-* The personal-best **race** (all three laps) is saved on the device and replayed as a translucent kart from the start.
+* The personal-best **race** (all three laps) is saved on the device and replayed as a translucent copy of the vehicle it was driven in.
 * Toggle in Garage (default on). Shown on the minimap as a hollow dot.
 * Split readout: at each lap line the HUD shows the delta vs the ghost's lap split (green ahead, red behind).
 
@@ -35,7 +53,7 @@ Stored per device: best total time, best single lap, total races finished. The r
 | Drift (hold) | Space / Shift | RB, X |
 | Reset to track | R | Y |
 | Pause | Esc / P | Start |
-| Quick restart | Backspace | Select/Back |
+| Restart race | Backspace (or the HUD button) | Select/Back |
 | Mute | M | — |
 
 Menus: arrows/Tab to move, Enter/Space to choose, Esc to go back. Gamepad: D-pad/stick to move, A to choose, B to go back.

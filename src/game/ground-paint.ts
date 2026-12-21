@@ -1,5 +1,5 @@
 import {
-  ASPHALT_POLYS, BAYS, BUILDINGS, CLARKIN_ROAD, CONCRETE_POLYS, COURTS, COURTYARD_GARDEN, FIELD_POLY, GARDEN_POLYS, LAWN_POLYS,
+  ASPHALT_POLYS, BAYS, ALL_BUILDINGS, FRONT_LOTS, POOLS, CLARKIN_ROAD, CONCRETE_POLYS, COURTS, COURTYARD_GARDEN, FIELD_POLY, GARDEN_POLYS, LAWN_POLYS,
   OVAL, PARKED_CARS, PATHS, PLAYGROUND_POLY, PROPS, SHADE_SAILS, TREES, VISIBLE_POLYS, WICKET, type Px,
 } from './site-data';
 import { M_PER_PX, SITE, xToPx, zToPy } from './coords';
@@ -109,6 +109,9 @@ export function paintGround(track: Track): HTMLCanvasElement {
   ctx.fillRect(SITE.minX, SITE.minY, SITE.maxX - SITE.minX, SITE.maxY - SITE.minY);
   blotches(ctx, rand, 1400, ['#6ca84b', '#85c05e', '#72ad50', '#8cc466'], 8, 34, 0.32);
 
+  // Residential lots: tidier, slightly bluer lawns
+  for (const p of FRONT_LOTS) { poly(ctx, p); ctx.fillStyle = 'rgba(92,150,80,0.55)'; ctx.fill(); }
+
   // Field: dry summer grass with mown stripes
   ctx.save();
   poly(ctx, FIELD_POLY);
@@ -174,6 +177,12 @@ export function paintGround(track: Track): HTMLCanvasElement {
   for (const p of CONCRETE_POLYS) { poly(ctx, p); ctx.fill(); }
   ctx.strokeStyle = '#cdc8bc';
   for (const p of PATHS) { line(ctx, p.pts); ctx.lineWidth = p.w; ctx.stroke(); }
+
+  // Swimming pools
+  for (const p of POOLS) {
+    poly(ctx, p); ctx.fillStyle = '#e8e4da'; ctx.lineWidth = 6; ctx.strokeStyle = '#e8e4da'; ctx.stroke();
+    ctx.fillStyle = '#5cc6d8'; ctx.fill();
+  }
 
   // Garden beds
   for (const p of GARDEN_POLYS) {
@@ -256,7 +265,7 @@ export function paintGround(track: Track): HTMLCanvasElement {
   // Baked shadows. Hamilton is in the southern hemisphere: the sun is to the north,
   // so shadows fall south (down the screen) and a little east.
   ctx.filter = 'blur(3px)';
-  for (const b of BUILDINGS) {
+  for (const b of ALL_BUILDINGS) {
     const off = b.height * 0.9 * PPM;
     ctx.save();
     ctx.translate(off * 0.3, off * 0.7);

@@ -1,4 +1,4 @@
-import { BAYS, BUILDINGS, PARKED_CARS, PROPS, SHADE_SAILS, TREES } from './site-data';
+import { BAYS, ALL_BUILDINGS, PARKED_CARS, PROPS, SHADE_SAILS, TREES } from './site-data';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, WORLD, type V2 } from './coords';
 import type { Track } from './track';
 import type { Fence } from './fences';
@@ -43,7 +43,7 @@ export class Colliders {
   private grid = new Map<number, { b: number[]; c: number[]; s: number[] }>();
 
   constructor(track: Track, fences: Fence[], extraCircles: Circle[] = []) {
-    for (const b of BUILDINGS) {
+    for (const b of ALL_BUILDINGS) {
       if (b.noCollide) continue;
       const pts = b.poly.map(pxToWorld);
       this.addLoop(pts, true);

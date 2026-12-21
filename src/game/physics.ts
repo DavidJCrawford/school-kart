@@ -1,5 +1,6 @@
 import { Surface, type Track } from './track';
 import type { Colliders, Hit } from './collision';
+import { VEHICLES, type Vehicle } from './vehicles';
 
 export const DT = 1 / 120;
 export const KART_RADIUS = 1.1;
@@ -8,11 +9,11 @@ interface SurfaceParams { top: number; accel: number; grip: number; drag: number
 
 /** Tuning constants (see kb/tech/kart-physics.md). */
 export const SURFACES: Record<Surface, SurfaceParams> = {
-  [Surface.Asphalt]: { top: 25, accel: 16, grip: 11, drag: 0.25 },
+  [Surface.Asphalt]: { top: 25, accel: 16, grip: 15, drag: 0.25 },
   [Surface.Dirt]: { top: 23, accel: 14, grip: 4.5, drag: 0.35 },
-  [Surface.Paving]: { top: 24, accel: 15.5, grip: 10, drag: 0.3 },
+  [Surface.Paving]: { top: 24, accel: 15.5, grip: 13, drag: 0.3 },
   [Surface.Grass]: { top: 12, accel: 8, grip: 6, drag: 1.1 },
-  [Surface.Turf]: { top: 21, accel: 13, grip: 7.5, drag: 0.45 },
+  [Surface.Turf]: { top: 21, accel: 13, grip: 9, drag: 0.45 },
 };
 
 const TUNE = {
@@ -22,6 +23,9 @@ const TUNE = {
   turnRateDrift: 3.4,
   driftGripFactor: 0.32,
   driftMinSpeed: 8,
+  // dirt: the back end steps out on its own when you steer hard (power slide), and held drifts are looser
+  slideScrub: 0.12, // share of the sideways speed that grip removes which is lost, not turned forward
+  dirtSlideGrip: 2.4, dirtSlideMinSpeed: 9, dirtTurnMul: 1.3, dirtDriftGrip: 2.2, dirtChargeMul: 1.3,
   miniTurbo1: 0.7, miniTurbo2: 1.4,
   boostMul1: 1.25, boostMul2: 1.35,
   boostTime1: 0.6, boostTime2: 1.0,
@@ -47,6 +51,7 @@ export class Kart {
   /** 0..1 how sideways the kart is sliding, for effects/audio */
   slip = 0;
   lastHit: Hit | null = null;
+  vehicle: Vehicle = VEHICLES[0];
   hitSpeed = 0;
   /** turbo level charged right now (0,1,2) */
   get charge() { return this.driftTime >= TUNE.miniTurbo2 ? 2 : this.driftTime >= TUNE.miniTurbo1 ? 1 : 0; }
@@ -64,7 +69,16 @@ export class Kart {
   step(c: Controls, track: Track, colliders: Colliders) {
     this.px = this.x; this.pz = this.z; this.ph = this.heading;
     this.surface = track.surfaceAt(this.x, this.z);
-    const sp = SURFACES[this.surface];
+    const base = SURFACES[this.surface];
+    const v = this.vehicle;
+    const offroad = v.id === 'truck' && (this.surface === Surface.Grass || this.surface === Surface.Turf || this.surface === Surface.Dirt);
+    const sp = {
+      top: base.top * (1 + (v.speed - 4) * 0.035) * (offroad ? 1.12 : 1),
+      accel: base.accel * (1 + (v.accel - 4) * 0.1),
+      grip: base.grip * (1 + (v.grip - 4) * 0.1),
+      drag: base.drag,
+    };
+    const onDirt = this.surface === Surface.Dirt;
     const fx = Math.cos(this.heading), fz = Math.sin(this.heading);
     const rx = -fz, rz = fx;
     let vF = this.vx * fx + this.vz * fz;
@@ -102,7 +116,7 @@ export class Kart {
     }
     if (this.drifting) {
       // charge only while steering into the drift
-      if (c.steer * this.driftDir > 0.1) this.driftTime += DT * (this.surface === Surface.Grass ? 0.3 : 1);
+      if (c.steer * this.driftDir > 0.1) this.driftTime += DT * (this.surface === Surface.Grass ? 0.3 : onDirt ? TUNE.dirtChargeMul : 1);
     }
 
     // steering
@@ -114,16 +128,31 @@ export class Kart {
       steer = this.driftDir * 0.55 + c.steer * 0.6;
       rate = TUNE.turnRateDrift;
     }
+    // power slide on dirt: hard steering at speed swings the tail out
+    const powerSlide = onDirt && !this.drifting && Math.abs(c.steer) > 0.55 && vF > TUNE.dirtSlideMinSpeed;
+    if (onDirt) rate *= TUNE.dirtTurnMul;
     this.steerVis += (steer - this.steerVis) * Math.min(1, DT * 12);
     this.heading += steer * rate * speedFactor * Math.sign(vF || 1) * DT;
 
     // lateral grip
-    const grip = sp.grip * (this.drifting ? TUNE.driftGripFactor : 1);
-    vS *= Math.exp(-grip * DT);
-    this.slip = Math.min(1, Math.abs(vS) / 6);
-
+    let grip = sp.grip * (this.drifting ? TUNE.driftGripFactor : 1);
+    if (onDirt && this.drifting) grip = TUNE.dirtDriftGrip * (1 + (v.grip - 4) * 0.1);
+    else if (powerSlide) grip = Math.min(grip, TUNE.dirtSlideGrip * (1 + (v.grip - 4) * 0.1));
+    // Momentum stays in the world frame: re-measure it against the new heading, so turning
+    // creates sideways speed that grip then pulls back in (low grip = a long slide).
+    const wx = fx * vF + rx * vS, wz = fz * vF + rz * vS;
     const nfx = Math.cos(this.heading), nfz = Math.sin(this.heading);
     const nrx = -nfz, nrz = nfx;
+    vF = wx * nfx + wz * nfz;
+    vS = wx * nrx + wz * nrz;
+    const keep = Math.exp(-grip * DT);
+    // grip swings the slide back in line: most of the speed is kept (so slides don't stall the
+    // kart), a little is scrubbed off in proportion to how sideways it is
+    const sp0 = Math.hypot(vF, vS);
+    const sp1 = Math.max(0, sp0 - TUNE.slideScrub * Math.abs(vS) * (1 - keep));
+    vS *= keep;
+    vF = Math.sign(vF) * Math.sqrt(Math.max(0, sp1 * sp1 - vS * vS));
+    this.slip = Math.min(1, Math.abs(vS) / 7);
     this.vx = nfx * vF + nrx * vS;
     this.vz = nfz * vF + nrz * vS;
     this.x += this.vx * DT;

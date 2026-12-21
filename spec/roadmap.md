@@ -24,12 +24,15 @@
 ## M3 Polish and share
 - [x] Title flyover, Garage, Pause, Results
 - [x] Title shows the whole school; swoop to the kart at race start
+- [x] Houses on the Clarkin Rd lots from the owner's close-up
+- [x] Three vehicles (F1 racer, electric, mini truck) with stats, picked before each race
+- [x] Real slides: momentum model, power slides and big drifts on dirt
+- [x] Restart button in the HUD
 - [x] Share card + share targets
 - [x] Effects: dust, smoke, skid marks, mini-turbo
 - [x] Adaptive quality, perf pass at 1366x768
 
 ## Next
-- [ ] Refine the Clarkin Rd strip (footpaths, berms, crossings) from the owner's reference image
 - [ ] Play-test on a real Acer Chromebook 311 and tune frame rate and handling
 - [ ] Confirm school colours (kb open question Q1)
 - [ ] Play-test handling with the kids; tune grip, drift and the dirt stage

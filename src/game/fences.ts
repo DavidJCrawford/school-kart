@@ -1,4 +1,4 @@
-import { CLARKIN_POLY, COURTS, DRIVEWAY_POLY, SCHOOL_POLY, type Px } from './site-data';
+import { CLARKIN_POLY, COURTS, DRIVEWAY_POLY, LOT_FENCES, SCHOOL_POLY, type Px } from './site-data';
 import { pxToWorld, type V2 } from './coords';
 import type { Track } from './track';
 
@@ -21,6 +21,7 @@ export function buildFences(track: Track): Fence[] {
     { kind: 'timber', pts: [[552, 1650], [913, 1532], [1294, 1432]] },
     { kind: 'timber', pts: [CLARKIN_POLY[0], CLARKIN_POLY[10]] },
     { kind: 'timber', pts: [CLARKIN_POLY[5], CLARKIN_POLY[6], CLARKIN_POLY[7], CLARKIN_POLY[8], CLARKIN_POLY[9], CLARKIN_POLY[10]] },
+    ...LOT_FENCES.map(pts => ({ kind: 'timber' as const, pts })),
   ];
   const out: Fence[] = [];
   for (const l of lines) {

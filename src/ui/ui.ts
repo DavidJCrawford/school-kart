@@ -1,5 +1,5 @@
 import type { Input, UiAction } from '../game/input';
-import { KARTS, kartById } from '../game/kart-model';
+import { KARTS, kartById, VEHICLES, type VehicleId } from '../game/kart-model';
 import { fmt, LAPS } from '../game/race';
 import type { Track } from '../game/track';
 import type { Best, Profile } from '../storage';
@@ -98,7 +98,7 @@ export class UI {
             <button class="btn ghost" data-a="help">How to play</button>
           </div>
         </div>
-        <p class="footer-note">A fan-made game, not affiliated with or endorsed by Fairfield Intermediate School. Open source. Nothing you do here leaves this device unless you share it. Map data © OpenStreetMap contributors.</p>
+        <p class="footer-note">A fan-made game, not affiliated with or endorsed by Fairfield Intermediate School. Open source. Map data © OpenStreetMap contributors.</p>
       </section>`);
     el.querySelector('[data-a=race]')!.addEventListener('click', o.onRace);
     el.querySelector('[data-a=garage]')!.addEventListener('click', o.onGarage);
@@ -115,30 +115,18 @@ export class UI {
           <label class="label" for="nick">Nickname (printed on your share picture)</label>
           <input id="nick" class="field" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. Zoomer" value="${esc(profile.nickname)}" />
           <p class="hint">Use a nickname, not your full name.</p>
-          <span class="label">Pick your kart</span>
-          <div class="karts">
-            ${KARTS.map(k => `
-              <button class="kart-swatch" data-k="${k.id}" aria-pressed="${k.id === profile.kart}">
-                <span class="disc" style="background:${hex(k.body)};color:${hex(k.accent)}">${k.number}</span>
-                <span class="name">${k.name}</span>
-              </button>`).join('')}
-          </div>
           <div class="row" style="margin-top:var(--s4);gap:var(--s6)">
             <button class="toggle" role="switch" data-t="ghost" aria-checked="${profile.ghost}"><span class="track"></span>Race my ghost</button>
             <button class="toggle" role="switch" data-t="sound" aria-checked="${!profile.muted}"><span class="track"></span>Sound</button>
           </div>
           <div class="actions">
-            <button class="btn primary" data-a="go">Let's race</button>
+            <button class="btn primary" data-a="go">Next: pick a ride</button>
             ${o.firstTime ? '' : '<button class="btn" data-a="back">Back</button>'}
           </div>
         </div>
       </section>`);
     const nick = el.querySelector<HTMLInputElement>('#nick')!;
     nick.addEventListener('keydown', e => { if (e.code === 'Enter') (el.querySelector('[data-a=go]') as HTMLElement).click(); });
-    el.querySelectorAll<HTMLElement>('.kart-swatch').forEach(b => b.addEventListener('click', () => {
-      profile.kart = b.dataset.k!;
-      el.querySelectorAll('.kart-swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    }));
     el.querySelectorAll<HTMLElement>('.toggle').forEach(t => t.addEventListener('click', () => {
       const on = t.getAttribute('aria-checked') !== 'true';
       t.setAttribute('aria-checked', String(on));
@@ -154,6 +142,58 @@ export class UI {
     else requestAnimationFrame(() => el.querySelector<HTMLElement>('[data-a=go]')!.focus());
   }
 
+  /** Before every race: pick one of three vehicles (with stats) and a colour. */
+  picker(p: Profile, o: { thumbs: (colour: string) => Record<VehicleId, string>; onGo: (p: Profile) => void; onBack: () => void }) {
+    const profile = { ...p };
+    const pips = (n: number) => Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+    const el = h(`
+      <section class="screen scrim" aria-label="Pick your ride">
+        <div class="panel picker">
+          <h2>Pick your ride</h2>
+          <div class="vcards">
+            ${VEHICLES.map(v => `
+              <button class="vcard" data-v="${v.id}" aria-pressed="${v.id === profile.vehicle}">
+                <img alt="" width="280" height="170" />
+                <span class="vname">${v.name}</span>
+                <span class="vblurb">${v.blurb}</span>
+                <span class="stats">
+                  <span>Top speed</span><span class="pips">${pips(v.speed)}</span>
+                  <span>Acceleration</span><span class="pips">${pips(v.accel)}</span>
+                  <span>Grip</span><span class="pips">${pips(v.grip)}</span>
+                </span>
+              </button>`).join('')}
+          </div>
+          <span class="label">Colour</span>
+          <div class="colours">
+            ${KARTS.map(k => `<button class="colour" data-k="${k.id}" aria-pressed="${k.id === profile.kart}" aria-label="${k.name}" title="${k.name}" style="background:${hex(k.body)};color:${hex(k.accent)}">${k.number}</button>`).join('')}
+          </div>
+          <div class="actions">
+            <button class="btn primary" data-a="go" autofocus>Race! <span class="key">Enter</span></button>
+            <button class="btn" data-a="back">Back</button>
+          </div>
+        </div>
+      </section>`);
+    const paint = () => {
+      const t = o.thumbs(profile.kart);
+      el.querySelectorAll<HTMLElement>('.vcard').forEach(c => { c.querySelector('img')!.src = t[c.dataset.v as VehicleId]; });
+    };
+    el.querySelectorAll<HTMLElement>('.vcard').forEach(c => c.addEventListener('click', () => {
+      if (profile.vehicle === c.dataset.v) { o.onGo(profile); return; } // second click on the chosen one races
+      profile.vehicle = c.dataset.v as VehicleId;
+      el.querySelectorAll('.vcard').forEach(x => x.setAttribute('aria-pressed', String(x === c)));
+    }));
+    el.querySelectorAll<HTMLElement>('.colour').forEach(c => c.addEventListener('click', () => {
+      profile.kart = c.dataset.k!;
+      el.querySelectorAll('.colour').forEach(x => x.setAttribute('aria-pressed', String(x === c)));
+      paint();
+    }));
+    el.querySelector('[data-a=go]')!.addEventListener('click', () => o.onGo(profile));
+    el.querySelector('[data-a=back]')!.addEventListener('click', o.onBack);
+    this.show(el, o.onBack, false);
+    paint();
+    requestAnimationFrame(() => el.querySelector<HTMLElement>(`.vcard[data-v="${profile.vehicle}"]`)!.focus({ preventScroll: true }));
+  }
+
   help(onBack: () => void) {
     const el = h(`
       <section class="screen scrim" aria-label="How to play">
@@ -166,9 +206,10 @@ export class UI {
             <tr><td>Drift</td><td>Hold <kbd>Space</kbd> · <kbd>RB</kbd> / <kbd>X</kbd></td></tr>
             <tr><td>Back on track</td><td><kbd>R</kbd> · <kbd>Y</kbd></td></tr>
             <tr><td>Pause</td><td><kbd>Esc</kbd> · <kbd>Start</kbd></td></tr>
-            <tr><td>Quick restart</td><td><kbd>Backspace</kbd> · <kbd>Select</kbd></td></tr>
+            <tr><td>Restart the race</td><td><kbd>Backspace</kbd> · <kbd>Select</kbd> · or the Restart button</td></tr>
           </table>
           <p><strong>Mini-turbo:</strong> hold drift through a corner while steering into it. Sparks turn blue, then orange. Let go for a boost.</p>
+          <p><strong>Dirt:</strong> on the field the back end slides out when you steer hard. Hold drift for a big slide and a turbo.</p>
           <p><strong>Perfect start:</strong> press drive just as the third light comes on.</p>
           <p>Follow the chalk lines and cones. Grass off the track is slow, cones cost you a little speed, and skipping checkpoints doesn't count.</p>
           <p class="credit">Building outlines and the school boundary: © OpenStreetMap contributors, under the Open Database Licence.</p>
@@ -277,10 +318,10 @@ export class Hud {
   private bannerTimer = 0; private bigTimer = 0; private deltaTimer = 0;
   private toMini: (x: number, z: number) => [number, number];
 
-  constructor(track: Track, kartColor: string) {
+  constructor(track: Track, kartColor: string, onRestart: () => void) {
     this.el = h(`
       <div class="hud" aria-hidden="true">
-        <div class="tl"><div class="cap">Lap</div><div class="lapc"></div></div>
+        <div class="tl"><div class="cap">Lap</div><div class="lapc"></div><button class="restart" tabindex="-1">Restart <span class="key">⌫</span></button></div>
         <div class="tc"><div class="cap">Time</div><div class="outline cur"></div><div class="deltawrap"></div></div>
         <div class="tr best"><div class="cap">Best lap</div><div class="bestv"></div></div>
         <div class="bl"><canvas class="minimap" width="380" height="300"></canvas></div>
@@ -289,6 +330,9 @@ export class Hud {
         <div class="banner" hidden></div>
       </div>`);
     this.lapEl = this.el.querySelector('.lapc')!;
+    const rb = this.el.querySelector<HTMLButtonElement>('.restart')!;
+    rb.addEventListener('mousedown', e => e.preventDefault()); // never take focus: Space is the drift key
+    rb.addEventListener('click', () => { rb.blur(); onRestart(); });
     this.timeEl = this.el.querySelector('.cur')!;
     this.bestEl = this.el.querySelector('.bestv')!;
     this.deltaEl = this.el.querySelector('.deltawrap')!;

@@ -31,6 +31,10 @@ OSM way 5328 is a garden plot, not a building, and is painted as a garden.
 
 * Wall heights are estimates (4-7 m); roof pitches are generic.
 * One guessed tree in the south passage was moved about 4 m; a shade-sail pole is left out where it would stand on the lap.
-* Nothing outside the school rectangle is built; houses, the dental clinic and the satellite unit are not shown.
+* Outside the school rectangle only the Clarkin Rd lots in front of the school are built (see below); the dental clinic, the satellite unit and other streets are not shown.
+
+# Front lots on Clarkin Rd
+
+The owner supplied a close-up of the houses along Clarkin Rd either side of the driveway (`reference/front-houses.webp`, git-ignored). It was registered to site px with SIFT (scale 0.690, ~572 inliers): `x = 0.6904 u + 33.4`, `y = 0.6904 v + 977.4`. Eighteen houses and sheds were traced from it as rectangles with hip roofs (gable for sheds) in roof colours sampled from the image, plus concrete driveways, one pool, five trees and the timber fences between lots (`HOUSES`, `FRONT_LOTS`, `LOT_CONCRETE`, `POOLS`, `LOT_FENCES` in `site-data.ts`). They are generic bungalows: no street numbers, names or signs. The same image showed that the earlier driveway outline included the hedge strip on its east side; the driveway was narrowed about 1.2 m and the track recentred on the real drive surface.
 
 [^osm]: © OpenStreetMap contributors, available under the Open Database Licence.

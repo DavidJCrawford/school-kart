@@ -1,10 +1,12 @@
+import type { VehicleId } from './game/vehicles';
 /** Versioned localStorage. Bump TRACK_VERSION when physics or the track change (bests and ghosts reset; the profile is kept). */
 const PROFILE_VERSION = 'v1';
 const TRACK_VERSION = 'v2';
 const key = (k: string) => `schoolkart.${k === 'profile' ? PROFILE_VERSION : TRACK_VERSION}.${k}`;
 
-export interface Profile { nickname: string; kart: string; ghost: boolean; muted: boolean; seenHelp: boolean }
-export interface Best { totalTicks: number; lapTicks: number[]; bestLapTicks: number; races: number; date: string }
+export interface Profile { nickname: string; kart: string; vehicle: VehicleId; ghost: boolean; muted: boolean; seenHelp: boolean }
+/** `vehicle` is what the best race was driven in (its ghost is shown as that vehicle). */
+export interface Best { totalTicks: number; lapTicks: number[]; bestLapTicks: number; races: number; date: string; vehicle?: VehicleId }
 
 const read = <T>(k: string, fallback: T): T => {
   try { const v = localStorage.getItem(key(k)); return v ? { ...fallback, ...JSON.parse(v) } : fallback; } catch { return fallback; }
@@ -12,7 +14,7 @@ const read = <T>(k: string, fallback: T): T => {
 const write = (k: string, v: unknown) => { try { localStorage.setItem(key(k), JSON.stringify(v)); } catch { /* storage full or blocked */ } };
 
 export const store = {
-  profile: (): Profile => read('profile', { nickname: '', kart: 'rocket', ghost: true, muted: false, seenHelp: false }),
+  profile: (): Profile => read('profile', { nickname: '', kart: 'rocket', vehicle: 'racer', ghost: true, muted: false, seenHelp: false }),
   saveProfile: (p: Profile) => write('profile', p),
   best: (): Best | null => { const b = read<Best | null>('best', null); return b && b.totalTicks ? b : null; },
   saveBest: (b: Best) => write('best', b),

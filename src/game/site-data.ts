@@ -85,6 +85,59 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'sw-house-b', poly: rect([130, 1172], [183, 1158], [207, 1251]), height: 3.6, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
 ];
 
+/** Houses on the Clarkin Rd lots in front of the school, traced from the owner's close-up (reference/front-houses.webp). Generic hip-roofed NZ bungalows. */
+export const HOUSES: BuildingDef[] = [
+  { id: 'house-233', poly: rect([-8, 1579], [147, 1571], [156, 1704]), height: 4.2, roof: 'hip', roofColor: 0x8d9299, wallColor: 0xf3efe6 },
+  { id: 'house-235', poly: rect([209, 1512], [316, 1506], [327, 1648]), height: 4.4, roof: 'hip', roofColor: 0x4a4e55, wallColor: 0xe9ecef },
+  { id: 'house-235-rear', poly: rect([313, 1454], [399, 1445], [415, 1579]), height: 4.2, roof: 'hip', roofColor: 0x50545b, wallColor: 0xf6f1e4 },
+  { id: 'house-231-rear', poly: rect([142, 1441], [230, 1433], [239, 1508]), height: 3.8, roof: 'hip', roofColor: 0x5c6168, wallColor: 0xdfe5ea },
+  { id: 'house-237', poly: rect([448, 1336], [510, 1331], [517, 1405]), height: 3.8, roof: 'hip', roofColor: 0x575c63, wallColor: 0xf3efe6 },
+  { id: 'house-241', poly: rect([517, 1426], [586, 1419], [613, 1555]), height: 4.2, roof: 'hip', roofColor: 0xb9bec4, wallColor: 0xe9ecef },
+  { id: 'house-243', poly: rect([626, 1178], [703, 1169], [717, 1252]), height: 4.0, roof: 'hip', roofColor: 0xa9c9b0, wallColor: 0xf6f1e4 },
+  { id: 'house-243-b', poly: rect([707, 1167], [750, 1162], [757, 1233]), height: 3.6, roof: 'hip', roofColor: 0x5f646b, wallColor: 0xdfe5ea },
+  { id: 'house-245', poly: rect([600, 1296], [696, 1288], [724, 1455]), height: 4.4, roof: 'hip', roofColor: 0x9fb6cf, wallColor: 0xf3efe6 },
+  { id: 'house-249a', poly: rect([767, 1185], [854, 1176], [877, 1285]), height: 4.2, roof: 'hip', roofColor: 0x3e4248, wallColor: 0xe9ecef },
+  { id: 'house-249a-flat', poly: rect([833, 1294], [889, 1288], [895, 1323]), height: 3.0, roof: 'hip', roofColor: 0xc2c8cf, wallColor: 0xf6f1e4 },
+  { id: 'house-249', poly: rect([793, 1333], [889, 1324], [921, 1439]), height: 4.4, roof: 'hip', roofColor: 0x3a3e44, wallColor: 0xdfe5ea },
+  { id: 'house-251-shed', poly: rect([978, 1178], [1034, 1171], [1052, 1250]), height: 3.2, roof: 'hip', roofColor: 0xc4ccd5, wallColor: 0xf3efe6 },
+  { id: 'house-251', poly: rect([923, 1280], [997, 1273], [1017, 1437]), height: 4.4, roof: 'hip', roofColor: 0x8ea4bd, wallColor: 0xe9ecef },
+  { id: 'house-251-b', poly: rect([997, 1298], [1061, 1294], [1067, 1395]), height: 4.2, roof: 'hip', roofColor: 0x8ea4bd, wallColor: 0xf6f1e4 },
+  { id: 'house-253', poly: rect([1071, 1243], [1195, 1235], [1207, 1381]), height: 4.4, roof: 'hip', roofColor: 0xa8c3dc, wallColor: 0xdfe5ea },
+  { id: 'shed-253-a', poly: rect([1145, 1115], [1176, 1110], [1185, 1162]), height: 2.6, roof: 'gable', roofColor: 0x9b4a3c, wallColor: 0xf3efe6 },
+  { id: 'shed-253-b', poly: rect([1137, 1198], [1167, 1193], [1174, 1227]), height: 2.6, roof: 'gable', roofColor: 0xa5503f, wallColor: 0xe9ecef },
+];
+
+/** The residential lots between the school and Clarkin Rd, either side of the driveway. */
+export const FRONT_LOTS: Px[][] = [
+  [[-70, 1395], [118, 1334], [352, 1240], [480, 1668], [-70, 1808]],
+  [[416, 1228], [1172, 1026], [1294, 1437], [576, 1647], [552, 1650]],
+];
+
+/** Concrete driveways and pads on the lots. */
+export const LOT_CONCRETE: Px[][] = [
+  [[175, 1523], [206, 1523], [214, 1726], [182, 1730]],
+  [[751, 1185], [786, 1181], [814, 1564], [779, 1568]],
+  [[682, 1471], [724, 1468], [727, 1530], [686, 1533]],
+  [[610, 1550], [641, 1547], [648, 1623], [617, 1626]],
+  [[1069, 1254], [1104, 1250], [1114, 1464], [1079, 1468]],
+];
+
+export const POOLS: Px[][] = [[[463, 1298], [510, 1296], [511, 1321], [464, 1323]]];
+
+/** Timber fences between the lots (the front fence and the school boundary are separate). */
+export const LOT_FENCES: Px[][] = [
+  [[101, 1354], [137, 1733]],
+  [[588, 1274], [629, 1633]],
+  [[727, 1185], [765, 1571]],
+  [[909, 1267], [934, 1550]],
+  [[1067, 1185], [1077, 1469]],
+  [[-70, 1395], [-70, 1808]],
+  [[-70, 1800], [480, 1662]],
+];
+
+/** Every building, school and houses. */
+export const ALL_BUILDINGS: BuildingDef[] = [...BUILDINGS, ...HOUSES];
+
 /** Shade sails (white tents): centre, radius (site px). */
 export const SHADE_SAILS: (readonly [number, number, number])[] = [[880, 738, 62]];
 
@@ -102,12 +155,12 @@ export const PROPS: (readonly [PropKind, number, number, number, number, number]
 export const SCHOOL_POLY: Px[] = [
   [118, 1334], [-406, -463], [1408, -974], [1533, -555], [1544, -509], [2063, 1220], [1768, 1303], [1641, 1339], [1527, 1371], [1294, 1437], [1172, 1026],
 ];
-export const DRIVEWAY_POLY: Px[] = [[352, 1240], [416, 1228], [552, 1650], [560, 1700], [490, 1716], [480, 1668]];
+export const DRIVEWAY_POLY: Px[] = [[352, 1240], [405, 1230], [540, 1650], [556, 1700], [490, 1716], [480, 1668]];
 export const CLARKIN_POLY: Px[] = [
   [420, 1668], [913, 1532], [1408, 1389], [1957, 1230], [2150, 1176], [2150, 1366], [2009, 1407], [1460, 1566], [965, 1709], [480, 1848], [420, 1866],
 ];
 /** Areas shown in full. Everything else is painted as a plain hedge-green "outside". */
-export const VISIBLE_POLYS: Px[][] = [SCHOOL_POLY, DRIVEWAY_POLY, CLARKIN_POLY];
+export const VISIBLE_POLYS: Px[][] = [SCHOOL_POLY, DRIVEWAY_POLY, CLARKIN_POLY, ...FRONT_LOTS];
 
 /** Clarkin Road centreline (OSM) and its pieces. Half width to the kerb, in px. */
 export const CLARKIN_ROAD = {
@@ -162,6 +215,7 @@ export const PATHS: { pts: Px[]; w: number }[] = [
   { pts: [[500, 377], [500, 500]], w: 8 },
 ];
 export const CONCRETE_POLYS: Px[][] = [
+  ...LOT_CONCRETE,
   // pad beside the tennis courts
   [[206, 330], [300, 332], [302, 562], [348, 598], [292, 612]],
   // pad east of the north-west block's wing
@@ -190,6 +244,8 @@ export const OVAL = { cx: 965, cy: -300, rx: 400, ry: 330 } as const;
 
 /** Trees: [x, y, canopy radius] in site px. */
 export const TREES: (readonly [number, number, number])[] = [
+  // front lots on Clarkin Rd
+  [392, 1660, 45], [986, 1509, 41], [675, 1585, 41], [562, 1371, 24], [938, 1178, 35],
   // north boundary belt
   [190, -650, 42], [275, -672, 44], [372, -688, 46], [462, -702, 44], [550, -726, 46], [628, -750, 42], [712, -770, 44],
   [800, -808, 42], [878, -834, 40], [952, -858, 40], [1075, -898, 44], [1150, -922, 40], [1250, -940, 40], [1335, -958, 38],
@@ -257,7 +313,7 @@ export const TRACK_POINTS: (readonly [number, number, number, string?])[] = [
   // past the playground and through the court gates
   [-100, 135, 7], [-22, 190, 5], [10, 260, 7], [40, 340, 9], [125, 470, 10], [95, 620, 10], [175, 760, 10], [170, 880, 8],
   // south-west yard and down the driveway
-  [240, 980, 7], [310, 1080, 6.5], [370, 1170, 6], [395, 1260, 5.5], [440, 1400, 5.5], [490, 1550, 5.5], [514, 1648, 6],
+  [240, 980, 7], [310, 1080, 6.5], [370, 1170, 6], [386, 1262, 5.5], [430, 1400, 5.5], [476, 1550, 5.5], [506, 1648, 6],
   // east along Clarkin Rd and back in through the gate
   [590, 1690, 8], [760, 1632, 9], [1000, 1565, 9], [1250, 1495, 9], [1450, 1440, 9], [1545, 1420, 8],
 ];
