@@ -90,7 +90,7 @@ export const HOUSES: BuildingDef[] = [
   { id: 'house-235', poly: rect([209, 1512], [316, 1506], [327, 1648]), height: 4.4, roof: 'hip', roofColor: 0x4a4e55, wallColor: 0xe9ecef },
   { id: 'house-235-rear', poly: rect([313, 1454], [399, 1445], [415, 1579]), height: 4.2, roof: 'hip', roofColor: 0x50545b, wallColor: 0xf6f1e4 },
   { id: 'house-231-rear', poly: rect([160, 1440], [248, 1432], [257, 1507]), height: 3.8, roof: 'hip', roofColor: 0x5c6168, wallColor: 0xdfe5ea },
-  { id: 'house-237', poly: rect([448, 1336], [510, 1331], [517, 1405]), height: 3.8, roof: 'hip', roofColor: 0x575c63, wallColor: 0xf3efe6 },
+  { id: 'house-237', poly: rect([470, 1336], [530, 1331], [537, 1405]), height: 3.8, roof: 'hip', roofColor: 0x575c63, wallColor: 0xf3efe6 },
   { id: 'house-241', poly: rect([517, 1426], [586, 1419], [613, 1555]), height: 4.2, roof: 'hip', roofColor: 0xb9bec4, wallColor: 0xe9ecef },
   { id: 'house-243', poly: rect([626, 1178], [703, 1169], [717, 1252]), height: 4.0, roof: 'hip', roofColor: 0xa9c9b0, wallColor: 0xf6f1e4 },
   { id: 'house-243-b', poly: rect([707, 1167], [750, 1162], [757, 1233]), height: 3.6, roof: 'hip', roofColor: 0x5f646b, wallColor: 0xdfe5ea },

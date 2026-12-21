@@ -385,33 +385,8 @@ export function buildWorld(track: Track, fences: Fence[]): World {
   });
   scene.add(trunks, canopy);
 
-  // Hay bales round tight corners on the field (solid)
+  // Hay bales are dynamic: see bales.ts
   const extraColliders: Circle[] = [];
-  const bales: THREE.Vector3[] = [];
-  const m = track.count;
-  for (let i = 0; i < m; i += 4) {
-    const s = track.samples[i];
-    if (!s.dirt || Math.abs(s.curv) < 1 / 24) continue;
-    const outward = s.curv > 0 ? -1 : 1; // right turn → outside is on the left
-    const rx = -s.tz, rz = s.tx;
-    const off = s.halfWidth + 1.4;
-    const p = new THREE.Vector3(s.x + rx * off * outward, 0, s.z + rz * off * outward);
-    const nn = track.nearest(p.x, p.z);
-    if (nn.dist < track.samples[nn.i].halfWidth + 1.0) continue;
-    bales.push(p); extraColliders.push({ x: p.x, z: p.z, r: 0.85 });
-  }
-  const baleGeo = keep(new THREE.CylinderGeometry(0.85, 0.85, 1.2, 10));
-  baleGeo.rotateZ(Math.PI / 2);
-  baleGeo.translate(0, 0.85, 0);
-  const baleMesh = new THREE.InstancedMesh(baleGeo, keep(new THREE.MeshLambertMaterial({ color: 0xe8c35a })), Math.max(1, bales.length));
-  const up = new THREE.Vector3(0, 1, 0);
-  bales.forEach((p, i) => {
-    q.setFromAxisAngle(up, tr() * Math.PI);
-    mtx.compose(p, q, sc.set(1, 1, 1));
-    baleMesh.setMatrixAt(i, mtx);
-  });
-  baleMesh.count = bales.length;
-  scene.add(baleMesh);
 
   // Static scene: no per-frame matrix updates needed
   scene.traverse(o => { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; });

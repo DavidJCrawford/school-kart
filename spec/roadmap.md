@@ -28,6 +28,7 @@
 - [x] Three vehicles (F1 racer, Tesla, mini truck) with stats, picked before each race
 - [x] Real slides: momentum model, power slides and big drifts on dirt
 - [x] Restart and Quit buttons in the HUD
+- [x] Pushable, heavy hay bales
 - [x] Map is a perfect rectangle, shown square-on on the title screen
 - [x] Detailed vehicle models: modern F1 car, Tesla, slammed 80s mini truck
 - [x] Fainter ghost; a different engine sound for each vehicle

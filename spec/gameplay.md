@@ -35,6 +35,9 @@ All about 4.5-5 m long, low-poly, one merged mesh each plus four wheels, coloure
 * **Tesla**: smooth electric saloon. No grille, slim swept headlights, all-glass roof and windscreen, short fastback tail with a lip spoiler, full-width tail lights, grey aero wheels. The name only: no badge or logo.
 * **Mini Truck**: a slammed 1980s compact pickup (the owner's reference photo). Boxy single cab, long bed with a black tonneau cover, chrome grille and bumpers, square headlights, gold pinstripe, body sitting low over polished chrome deep-dish wheels. No maker badge.
 
+## Hay bales
+The round bales on the outside of tight field corners are heavy obstacles. Hitting one kills the speed going into it and scrubs off more than half of what is left (a head-on hit at 20 m/s leaves about 1 m/s). The bale itself only shifts a little (up to about half a metre), slides to a stop and wobbles. Bales go back to their spots at the start of each race. Unlike cones, they never fly.
+
 ## Dirt handling
 The kart keeps its momentum when it turns, and grip pulls the slide back in line, so low grip means a real slide. On the field's dirt:
 * steering hard (more than about half lock) above 9 m/s swings the tail out on its own (a power slide, about 45° at full lock);

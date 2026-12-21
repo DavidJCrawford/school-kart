@@ -12,7 +12,8 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/track.ts` | Spline, samples, surface lookup, progress, checkpoints |
 | `game/physics.ts` | Kart state and fixed-step update |
 | `game/collision.ts` | Circle vs OBB/circle resolution |
-| `game/world.ts` | Builds the three.js scene (ground, buildings from outlines, fences, trees, props, hay bales) |
+| `game/world.ts` | Builds the three.js scene (ground, buildings from outlines, fences, trees, props) |
+| `game/bales.ts` | Pushable hay bales: heavy, stop most of the kart's speed, slide a short way and wobble; stepped in the fixed 120 Hz sim |
 | `game/fences.ts` | Fence lines, with gates cut where the lap crosses |
 | `game/vehicles.ts` | The three vehicles and their 1-5 stats |
 | `game/kart-model.ts` | Low-poly vehicle models (F1 racer, Tesla, mini truck) built from extruded side profiles (with wheel arches cut in), plates and boxes, merged per vehicle; picker thumbnails |

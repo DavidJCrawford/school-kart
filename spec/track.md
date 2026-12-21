@@ -27,7 +27,7 @@ A coarse surface map (2 cells per metre) is painted from the same polygons as th
 * Fences: the school boundary (chain-link, 1.6 m), the court enclosure (3 m) and timber fences along the driveway and Clarkin Rd frontages. Gates open automatically wherever the lap crosses a fence.
 * Parked cars (in their OSM bays), the container, climbing frame, tower, cricket nets, spinner, and shade-sail poles (poles that would stand on the lap are left out).
 * Tree trunks within 16 m of the track: circles r = 0.8 m.
-* Hay bales on the field: circles r = 0.85 m.
+* Hay bales on the field: circles r = 0.85 m, but pushable (see `spec/gameplay.md`).
 * Cones are not solid: hitting one knocks it flying (it lies where it lands until the next race) and costs 6 % of speed.
 * World border: an invisible wall at the map bounds.
 

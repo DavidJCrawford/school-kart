@@ -6,6 +6,7 @@ import { Track, Surface } from './game/track';
 import { Colliders } from './game/collision';
 import { buildWorld } from './game/world';
 import { buildFences } from './game/fences';
+import { Bales } from './game/bales';
 import { Cones } from './game/cones';
 import { DT, Kart, type Controls } from './game/physics';
 import { makeKart, kartById, vehicleById, vehicleThumbs, type KartView, type VehicleId } from './game/kart-model';
@@ -40,6 +41,8 @@ const colliders = new Colliders(track, fences, world.extraColliders);
 const scene = world.scene;
 const cones = new Cones(track, colliders);
 scene.add(cones.mesh);
+const bales = new Bales(track, colliders);
+scene.add(bales.mesh);
 const rig = new CameraRig(innerWidth / innerHeight);
 const particles = new Particles();
 const skids = new SkidMarks();
@@ -174,7 +177,7 @@ function startRace() {
   kart.place(p.x, p.z, p.heading);
   rig.snap(p.x, p.z);
   if (mode === 'menu') rig.startIntro();
-  particles.clear(); skids.clear(); cones.reset();
+  particles.clear(); skids.clear(); cones.reset(); bales.reset();
   setLamps(0);
   const best = store.best();
   const ghost = profile.ghost ? store.ghost() : null;
@@ -336,6 +339,12 @@ function simStep() {
   race.step(input.throttleHeld || (autopilot && race.tick > GO_TICK - 20));
   kart.step(ctl, track, colliders);
   if (kart.hitSpeed > 3) { sfx.bump(kart.hitSpeed); rig.bump(kart.hitSpeed); }
+  bales.update(1 / 120); // in the fixed step so pushes are deterministic
+  const baleHit = bales.collide(kart);
+  if (baleHit) {
+    sfx.bump(baleHit * 0.8); rig.bump(baleHit * 0.6);
+    for (let i = 0; i < 10; i++) particles.emit(kart.x, 0.8, kart.z, (Math.random() - 0.5) * 4, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 4, 0xe8c35a, 0.5, 0.7, 2);
+  }
   const coneHits = cones.collide(kart);
   if (coneHits) {
     const k = Math.pow(0.94, coneHits);
@@ -432,7 +441,7 @@ requestAnimationFrame(frame);
 
 // Expose for debugging in dev
 if (import.meta.env.DEV || params.has('test')) Object.assign(window, {
-  kart, track, race: () => race, renderer, scene, rig, startRace, cones,
+  kart, track, race: () => race, renderer, scene, rig, startRace, cones, bales,
   setAutopilot: (on: boolean) => (autopilot = on),
   /** run the simulation synchronously for n seconds (tests: hidden tabs throttle rAF) */
   frame: (n = 1) => { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },

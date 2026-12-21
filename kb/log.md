@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-21
+* **Update**: Hay bales are pushable but heavy. House 237 moved about 2.4 m east: it overlapped the driveway.
 * **Update**: The owner found the F1 scream too high: it is back to the original engine tone. The Tesla whine was lowered about an octave.
 * **Update**: Ghost faded to 20 % with a depth pre-pass (owner found it distracting). Per-vehicle engine voices: high F1 scream with gear shifts, electronic Tesla whine, low distorted truck growl.
 * **Update**: The map is a single rectangle square to the school ([ADR-006](decisions/adr-006-osm-outlines-school-only.md)). The electric car is named Tesla and the mini truck is a slammed 80s pickup ([ADR-007](decisions/adr-007-vehicles.md)); all three models rebuilt in detail.
