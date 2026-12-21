@@ -58,3 +58,31 @@ export function startDebug(o: { scene: THREE.Scene; track: Track; colliders: Col
     tick();
   }
 }
+
+/**
+ * ?diag: a small panel with what a phone's browser and GPU report, and what the ground's
+ * self-check did (see game/ground-safe.ts). Made for screenshots from real phones. Tap to hide.
+ */
+export function showDiagnostics(renderer: THREE.WebGLRenderer) {
+  const gl = renderer.getContext();
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const c2 = document.createElement('canvas').getContext('2d')!;
+  const filterOk = (() => { try { c2.filter = 'blur(2px)'; return c2.filter === 'blur(2px)'; } catch { return false; } })();
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:8px;top:8px;max-width:70vw;max-height:80vh;overflow:auto;background:#000c;color:#fff;font:11px/1.35 monospace;padding:8px 10px;z-index:20;white-space:pre-wrap;border-radius:8px';
+  el.addEventListener('pointerdown', () => el.remove());
+  const lines = () => [
+    `School Kart diagnostics (tap to hide)`,
+    navigator.userAgent,
+    `GPU: ${ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)}`,
+    `WebGL2: ${renderer.capabilities.isWebGL2 !== false} · max texture ${renderer.capabilities.maxTextureSize} · aniso ${renderer.capabilities.getMaxAnisotropy()}`,
+    `screen ${innerWidth}x${innerHeight} @${devicePixelRatio} · canvas ${renderer.domElement.width}x${renderer.domElement.height} · context lost ${gl.isContextLost()}`,
+    `canvas blur filter: ${filterOk ? 'yes' : 'no'}`,
+    ...groundLines(),
+  ].join('\n');
+  document.body.append(el);
+  const tick = () => { if (!el.isConnected) return; el.textContent = lines(); setTimeout(tick, 1000); };
+  tick();
+}
+let groundLines: () => string[] = () => [];
+export function setDiagSource(f: () => string[]) { groundLines = f; }

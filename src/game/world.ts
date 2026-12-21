@@ -4,30 +4,8 @@ import { M_PER_PX, pxToWorld, pxToX, pxToZ, WORLD, type V2 } from './coords';
 import type { Track } from './track';
 import { bayPose, sailPoles, type Circle } from './collision';
 import type { Fence } from './fences';
+import { canvasBytes, diag, groundMaterial, groundTexture, type GroundLevel } from './ground-safe';
 import { paintBlob, paintChecker, paintDetail, paintGround, paintRoofStripes, paintWindows, rng } from './ground-paint';
-
-/** Copy a canvas into the nearest power-of-two size (phones' GPUs are happiest with these). */
-function toPot(c: HTMLCanvasElement) {
-  const pot = (n: number) => 2 ** Math.round(Math.log2(n));
-  const w = Math.min(pot(c.width), 4096), h = Math.min(pot(c.height), 4096);
-  if (w === c.width && h === c.height) return c;
-  const o = document.createElement('canvas');
-  o.width = w; o.height = h;
-  const x = o.getContext('2d')!;
-  x.imageSmoothingQuality = 'high';
-  x.drawImage(c, 0, 0, w, h);
-  c.width = c.height = 1; // free the original's memory
-  return o;
-}
-
-/**
- * Big painted ground textures: resampled to a power of two and stored as plain bytes
- * (no sRGB format), because iPhone WebKit can draw large sRGB mipmapped textures black.
- * Shaders that use one must decode with GROUND_SRGB_DECODE.
- */
-export const groundTex = (c: HTMLCanvasElement) => tex(toPot(c), { aniso: 8, srgb: false });
-export const GROUND_SRGB_DECODE = /* glsl */`
-  vec3 srgbDecode(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }`;
 
 export const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; aniso?: number } = {}) => {
   const t = new THREE.CanvasTexture(c);
@@ -238,6 +216,9 @@ export interface World {
   scene: THREE.Scene;
   gantryLamps: THREE.MeshLambertMaterial[];
   extraColliders: Circle[];
+  /** Ground rendering level (0 = full quality; higher = safer fallbacks for phones). */
+  readonly groundLevel: GroundLevel;
+  setGroundLevel(level: GroundLevel): void;
   dispose(): void;
 }
 
@@ -253,29 +234,36 @@ export function buildWorld(track: Track, fences: Fence[]): World {
   sun.position.set(-30, 100, -60); // from the north: southern hemisphere
   scene.add(sun);
 
-  // Ground
-  const groundMap = keep(groundTex(paintGround(track)));
+  // Ground (self-checking, see ground-safe.ts)
   const detailTex = keep(tex(paintDetail(), { repeat: true, srgb: false }));
   const gw = WORLD.maxX - WORLD.minX, gh = WORLD.maxZ - WORLD.minZ;
   const groundGeo = keep(new THREE.PlaneGeometry(gw, gh));
   groundGeo.rotateX(-Math.PI / 2);
   groundGeo.translate((WORLD.minX + WORLD.maxX) / 2, 0, (WORLD.minZ + WORLD.maxZ) / 2);
-  const groundMat = keep(new THREE.ShaderMaterial({
-    uniforms: { map: { value: groundMap }, detail: { value: detailTex } },
-    vertexShader: /* glsl */`
-      varying vec2 vUv; varying vec2 vW;
-      void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`
-      uniform sampler2D map; uniform sampler2D detail; varying vec2 vUv; varying vec2 vW;
-      ${GROUND_SRGB_DECODE}
-      void main() {
-        vec3 base = srgbDecode(texture2D(map, vUv).rgb);
-        float d = texture2D(detail, vW / 7.0).r * 0.6 + texture2D(detail, vW / 31.0).r * 0.4;
-        gl_FragColor = vec4(base * (0.84 + 0.32 * d), 1.0);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  scene.add(new THREE.Mesh(groundGeo, groundMat));
+  const groundMesh = new THREE.Mesh(groundGeo);
+  let groundParts: { dispose(): void }[] = [];
+  let groundLevel: GroundLevel = 0;
+  const setGroundLevel = (level: GroundLevel) => {
+    groundParts.forEach(p => p.dispose()); groundParts = [];
+    let map: THREE.Texture | null = null;
+    if (level < 3) {
+      let bytes = canvasBytes(paintGround(track, { blur: level === 0 }), level === 2 ? 1024 : 2048, level === 0);
+      diag(`school ground level ${level}: painted ${bytes.w}x${bytes.h}, ${Math.round(bytes.blank * 100)}% blank`);
+      if (bytes.blank > 0.5 && level === 0) {
+        level = 1;
+        bytes = canvasBytes(paintGround(track, { blur: false }), 2048);
+        diag(`  blank canvas: repainted without blur, ${Math.round(bytes.blank * 100)}% blank`);
+      }
+      map = groundTexture(bytes, level);
+      groundParts.push(map);
+    }
+    const g = groundMaterial(level, map, detailTex);
+    groundParts.push(g.mat);
+    groundMesh.material = g.mat;
+    groundLevel = level;
+  };
+  setGroundLevel(0);
+  scene.add(groundMesh);
   // outer apron so the view never shows a void at the map edges
   const apronGeo = keep(new THREE.PlaneGeometry(gw * 3, gh * 3));
   apronGeo.rotateX(-Math.PI / 2);
@@ -417,7 +405,9 @@ export function buildWorld(track: Track, fences: Fence[]): World {
 
   return {
     scene, gantryLamps, extraColliders,
-    dispose() { disposables.forEach(d => d.dispose()); },
+    get groundLevel() { return groundLevel; },
+    setGroundLevel,
+    dispose() { disposables.forEach(d => d.dispose()); groundParts.forEach(p => p.dispose()); },
   };
 }
 

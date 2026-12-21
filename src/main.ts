@@ -10,6 +10,8 @@ import { Bales } from './game/bales';
 import { Cones } from './game/cones';
 import { TouchControls, goFullscreenLandscape, isTouchDevice, rotatePrompt } from './ui/touch';
 import { EastEnd, pizzaLid } from './game/east';
+import { diag, groundDiag, sampleFromAbove, type GroundLevel } from './game/ground-safe';
+import { setDiagSource, showDiagnostics } from './debug';
 import { FIELD_POLY, SCHOOL_POLY } from './game/site-data';
 import { pointInPolyPx, xToPx, zToPy } from './game/coords';
 import { DT, Kart, type Controls } from './game/physics';
@@ -48,7 +50,26 @@ scene.add(cones.mesh);
 const bales = new Bales(track, colliders);
 scene.add(bales.mesh);
 // the east end of Clarkin Rd (roundabout and shops), revealed when the player drives out to it
-const east = new EastEnd();
+// Phones: make sure the ground actually draws, stepping down to safer modes if it comes out black.
+if (params.get('ground')) world.setGroundLevel(Number(params.get('ground')) as GroundLevel); // testing
+{
+  const s = track.samples.find(p => p.dirt) ?? track.samples[0];
+  for (;;) {
+    const rgb = sampleFromAbove(renderer, scene, s.x, s.z);
+    const ok = rgb[0] + rgb[1] + rgb[2] > 30;
+    diag(`GPU check at level ${world.groundLevel}: rgb ${rgb.join(',')} ${ok ? 'ok' : 'BLACK'}`);
+    if (ok || world.groundLevel >= 3) break;
+    world.setGroundLevel((world.groundLevel + 1) as GroundLevel);
+  }
+}
+const east = new EastEnd(world.groundLevel);
+if (params.has('diag')) {
+  showDiagnostics(renderer);
+  // live: what the ground under the car looks like to the GPU, every second
+  let live = '';
+  setInterval(() => { const rgb = sampleFromAbove(renderer, scene, kart.x + 3, kart.z + 3); live = `ground near car: rgb ${rgb.join(',')}`; }, 1000);
+  setDiagSource(() => [`ground level ${world.groundLevel}`, ...groundDiag, live]);
+}
 scene.add(east.group);
 track.extraSurface = east.surfaceAt;
 const rig = new CameraRig(innerWidth / innerHeight);

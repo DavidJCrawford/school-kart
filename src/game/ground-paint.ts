@@ -89,7 +89,7 @@ function trackRuns(track: Track, filter: (i: number) => boolean) {
 }
 
 /** Paints the stylised ground (no imagery, see ADR-002). */
-export function paintGround(track: Track): HTMLCanvasElement {
+export function paintGround(track: Track, opts: { blur?: boolean } = {}): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = GROUND_TEX.w; c.height = GROUND_TEX.h;
   const ctx = c.getContext('2d')!;
@@ -266,7 +266,8 @@ export function paintGround(track: Track): HTMLCanvasElement {
 
   // Baked shadows. Hamilton is in the southern hemisphere: the sun is to the north,
   // so shadows fall south (down the screen) and a little east.
-  ctx.filter = 'blur(3px)';
+  // (without the canvas blur filter on phones that cannot use it: see ground-safe.ts)
+  if (opts.blur !== false) ctx.filter = 'blur(3px)';
   for (const b of ALL_BUILDINGS) {
     const off = b.height * 0.9 * PPM;
     ctx.save();
@@ -287,7 +288,7 @@ export function paintGround(track: Track): HTMLCanvasElement {
     const b = BAYS[bi];
     ctx.save(); ctx.translate(4, 6); poly(ctx, b); ctx.restore(); ctx.fill();
   }
-  ctx.filter = 'none';
+  if (opts.blur !== false) ctx.filter = 'none';
   ctx.restore(); // visible clip
 
   // Boundary line between the school and the outside

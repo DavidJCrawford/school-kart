@@ -47,5 +47,14 @@ See `kb/platform/acer-chromebook-311.md`. Verified with `?stats` (FPS, draw call
 ## Deploy
 GitHub Actions → Pages on push to `main`. `base: '/school-kart/'`.
 
-## Phone GPU note
-The two big painted ground textures (school and east end) are resampled to power-of-two sizes and uploaded as plain bytes, with the sRGB decode done in the ground shaders (`groundTex`, `GROUND_SRGB_DECODE` in `game/world.ts`). Large mipmapped sRGB textures can draw black on iPhones. The Chromebook picture is unchanged (mean pixel difference 0.2/255).
+## Phone GPU note: self-checking ground
+An iPhone drew the whole painted ground black (everything else fine). That can't be reproduced in emulation, so the ground checks itself (`game/ground-safe.ts`):
+1. After painting, the canvas is checked for blankness. If it is blank, the ground is repainted without the canvas blur filter used for the baked shadows.
+2. Pixels go to the GPU as raw bytes (`DataTexture`, power-of-two size, sRGB decoded in the shader), never straight from the canvas.
+3. At startup an 8x8 top-down render of a piece of track is read back. If it is black, the game steps down a level and checks again:
+   * level 0 is full quality (the Chromebook);
+   * level 1 has no blur;
+   * level 2 is 1024 px, no mipmaps, with a plain basic material;
+   * level 3 is a flat lawn colour.
+
+The east end uses the same level. `?diag` shows the GPU, the browser and what the check did, made for screenshots from real phones. Test switches: `?ground=N` forces a level; `?breakground=paint|gpu` simulates the two failures. The Chromebook picture is unchanged (mean pixel difference 0.2/255).

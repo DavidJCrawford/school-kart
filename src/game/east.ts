@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, xToPx, zToPy } from './coords';
 import { Surface } from './track';
-import { addBuilding, GeoBuilder, GROUND_SRGB_DECODE, groundTex, tex } from './world';
+import { addBuilding, GeoBuilder, tex } from './world';
+import { canvasBytes, diag, groundMaterial, groundTexture, type GroundLevel } from './ground-safe';
 import { blotches, line, offsetLine, paintDetail, paintRoofStripes, paintWindows, poly, rng, speckle } from './ground-paint';
 import {
   BAY_PITCH, BAY_RANGE, EAST_ASPHALT, EAST_BUILDINGS, EAST_CAR_POSES, EAST_ROADS, EAST_TREES, EAST_UV, MAP_ANG, PIZZA, ROUNDABOUT, distToLine, fromUV, inEast,
@@ -113,7 +114,8 @@ function paintEastGround() {
 export class EastEnd {
   readonly group = new THREE.Group();
   private structures = new THREE.Group();
-  private groundMat: THREE.ShaderMaterial;
+  private groundMat: THREE.Material;
+  private setGroundOpacity: (o: number) => void;
   private marker: THREE.Mesh;
   private disposables: { dispose(): void }[] = [];
   revealed = false;
@@ -121,10 +123,16 @@ export class EastEnd {
   /** Pickup spot in world metres. */
   readonly pizzaSpot = pxToWorld(PIZZA.spot);
 
-  constructor() {
+  constructor(level: GroundLevel = 0) {
     const keep = <T extends { dispose(): void }>(x: T) => (this.disposables.push(x), x);
     // ground: one quad over the rotated rectangle
-    const groundMap = keep(groundTex(paintEastGround()));
+    // same ground level as the school map (see ground-safe.ts)
+    let groundMap: THREE.Texture | null = null;
+    if (level < 3) {
+      const bytes = canvasBytes(paintEastGround(), level === 2 ? 1024 : 2048);
+      diag(`east ground level ${level}: painted ${bytes.w}x${bytes.h}, ${Math.round(bytes.blank * 100)}% blank`);
+      groundMap = keep(groundTexture(bytes, level));
+    }
     const detailTex = keep(tex(paintDetail(), { repeat: true, srgb: false }));
     const cs = [fromUV(EAST_UV.u0, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v1), fromUV(EAST_UV.u0, EAST_UV.v1)].map(pxToWorld);
     const g = keep(new THREE.BufferGeometry());
@@ -132,24 +140,11 @@ export class EastEnd {
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
     g.setIndex([0, 2, 1, 0, 3, 2]);
     g.computeBoundingSphere();
-    this.groundMat = keep(new THREE.ShaderMaterial({
-      uniforms: { map: { value: groundMap }, detail: { value: detailTex }, opacity: { value: 0 } },
-      vertexShader: /* glsl */`
-        varying vec2 vUv; varying vec2 vW;
-        void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: /* glsl */`
-        uniform sampler2D map; uniform sampler2D detail; uniform float opacity; varying vec2 vUv; varying vec2 vW;
-        ${GROUND_SRGB_DECODE}
-        void main() {
-          vec3 base = srgbDecode(texture2D(map, vUv).rgb);
-          float d = texture2D(detail, vW / 7.0).r * 0.6 + texture2D(detail, vW / 31.0).r * 0.4;
-          gl_FragColor = vec4(base * (0.84 + 0.32 * d), opacity);
-          #include <colorspace_fragment>
-        }`,
-      side: THREE.DoubleSide,
-      transparent: true,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    }));
+    const ground = groundMaterial(level, groundMap, detailTex, true);
+    this.groundMat = keep(ground.mat);
+    this.setGroundOpacity = ground.setOpacity;
+    this.groundMat.side = THREE.DoubleSide;
+    Object.assign(this.groundMat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     this.group.add(new THREE.Mesh(g, this.groundMat));
 
     // buildings
@@ -249,8 +244,9 @@ export class EastEnd {
     this.revealed = false;
     this.t = 0;
     this.group.visible = false;
-    this.groundMat.uniforms.opacity.value = 0;
+    this.setGroundOpacity(0);
     this.groundMat.transparent = true;
+    this.groundMat.needsUpdate = true;
     this.structures.scale.y = 0.001;
     this.marker.visible = true;
   }
@@ -277,7 +273,7 @@ export class EastEnd {
     if (this.t < 1) {
       this.t = Math.min(1, this.t + dt / REVEAL_S);
       const k = this.t;
-      this.groundMat.uniforms.opacity.value = Math.min(1, k * 1.6);
+      this.setGroundOpacity(Math.min(1, k * 1.6));
       // ease out with a little overshoot
       const c1 = 1.4, e = 1 + (c1 + 1) * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
       this.structures.scale.y = Math.max(0.001, e);
