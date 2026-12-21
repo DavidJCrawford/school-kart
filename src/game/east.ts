@@ -185,17 +185,17 @@ export class EastEnd {
     }
     this.structures.add(new THREE.Mesh(keep(props.build()), keep(new THREE.MeshLambertMaterial({ vertexColors: true }))));
 
-    // pizza shop sign over the door (generic: no brand)
+    // pizza shop sign over the door: the shop's name in plain lettering (no logo), as the owner asked
     {
       const c = document.createElement('canvas');
-      c.width = 256; c.height = 64;
+      c.width = 320; c.height = 64;
       const x = c.getContext('2d')!;
-      x.fillStyle = '#d7262e'; x.fillRect(0, 0, 256, 64);
-      x.fillStyle = '#ffffff'; x.font = '900 44px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText('PIZZA', 140, 34);
+      x.fillStyle = '#d7262e'; x.fillRect(0, 0, 320, 64);
+      x.fillStyle = '#ffffff'; x.font = '900 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText("DOMINO'S", 186, 34);
       x.beginPath(); x.moveTo(18, 14); x.lineTo(62, 32); x.lineTo(18, 50); x.closePath(); x.fillStyle = '#ffcf4a'; x.fill();
       x.fillStyle = '#c8362b'; for (const [a, b] of [[28, 26], [38, 34], [26, 40]]) { x.beginPath(); x.arc(a, b, 4, 0, Math.PI * 2); x.fill(); }
-      const signGeo = keep(new THREE.BoxGeometry(4.4, 1.1, 0.2));
+      const signGeo = keep(new THREE.BoxGeometry(5.4, 1.1, 0.2));
       const signMat = keep(new THREE.MeshLambertMaterial({ map: keep(tex(c)) }));
       const sign = new THREE.Mesh(signGeo, signMat);
       const d = pxToWorld(PIZZA.door);

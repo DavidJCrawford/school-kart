@@ -34,7 +34,7 @@ The area is a rectangle in the school map's rotated frame (u 1634-4560, v 700-19
 
 # Rules kept
 
-* No brands. The pizza shop's sign says "PIZZA" with a slice, and there are no house numbers. The owner knows the real shop as Domino's; the game does not name it.
+* No logos. At the owner's request (2026-12-21) the pizza shop's sign says "DOMINO'S" in plain white lettering on red, next to a drawn pizza slice. The name is used the way "Tesla" is (ADR-007); the brand's logo and artwork are not. Houses have no numbers.
 * The reference images stay out of git (ADR-002).
 * Performance: the east end is its own ground texture (2048 x 855) and adds about 8 draw calls, and only once revealed. Surfaces are computed from the road geometry rather than a bitmap.
 

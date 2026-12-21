@@ -7,7 +7,7 @@ const key = (k: string) => `schoolkart.${k === 'profile' || k === 'awards' ? PRO
 /** Fun awards for side quests, kept forever (not reset with the track version). */
 export type AwardId = 'pizza' | 'delivery';
 export const AWARDS: Record<AwardId, { name: string; how: string }> = {
-  pizza: { name: 'Pizza!', how: 'Drove up Clarkin Rd to the pizza shop at the roundabout' },
+  pizza: { name: 'Pizza!', how: "Drove up Clarkin Rd to Domino's at the roundabout" },
   delivery: { name: 'Pizza Delivery!', how: 'Brought the pizza back to school' },
 };
 
