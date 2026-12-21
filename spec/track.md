@@ -34,6 +34,8 @@ A coarse surface map (2 cells per metre) is painted from the same polygons as th
 ## Dressing
 Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts; playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Along Clarkin Rd, the residential lots in front of the school (both sides of the driveway) have generic hip-roofed houses, sheds, concrete driveways, a pool and timber lot fences, traced from the owner's close-up (`kb/site/buildings.md`). 
 
+Clarkin Rd and its footpaths are painted on top of the school's asphalt yards, so the forecourt and driveway stop at the footpath.
+
 ## Map edge
 The whole map is one rectangle square to the school (rotated 16.1° like the school's fences): from the north fence to just past Clarkin Rd's south footpath, between the school's west and east fences (about 205 m x 285 m; `MAP_RECT` in `site-data.ts`). Everything inside it is modelled, including the neighbouring lots and the full width of Clarkin Rd; outside is plain hedge green. Invisible walls along its edges keep the kart in. Trees whose canopy would cross an edge are pulled in, and fences stop at the edge.
 

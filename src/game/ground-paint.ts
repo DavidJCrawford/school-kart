@@ -144,7 +144,20 @@ export function paintGround(track: Track): HTMLCanvasElement {
   // Greener lawn strips
   for (const p of LAWN_POLYS) { poly(ctx, p); ctx.fillStyle = 'rgba(110,170,80,0.55)'; ctx.fill(); }
 
-  // Clarkin Rd: berms, footpaths, road
+  // Asphalt yards
+  ctx.fillStyle = '#5f636a';
+  for (const p of ASPHALT_POLYS) { poly(ctx, p); ctx.fill(); }
+  ctx.save();
+  clipTo(ctx, ASPHALT_POLYS);
+  speckle(ctx, rng(31), 26000, ['rgba(255,255,255,0.06)', 'rgba(0,0,0,0.08)', 'rgba(120,110,95,0.10)'], 2.5);
+  blotches(ctx, rng(32), 220, ['#585c63', '#676a70', '#5a5751'], 12, 46, 0.4);
+  ctx.restore();
+  // carpark bays
+  ctx.strokeStyle = 'rgba(250,250,245,0.85)';
+  ctx.lineWidth = 1.3;
+  for (const b of BAYS) { poly(ctx, b); ctx.stroke(); }
+
+  // Clarkin Rd: footpaths and road, painted over the yards so nothing spills onto them
   ctx.strokeStyle = '#d8d3c8';
   for (const fp of [CLARKIN_ROAD.footpathNorth, CLARKIN_ROAD.footpathSouth]) { line(ctx, fp); ctx.lineWidth = 16; ctx.stroke(); }
   line(ctx, CLARKIN_ROAD.centre);
@@ -158,19 +171,6 @@ export function paintGround(track: Track): HTMLCanvasElement {
   ctx.setLineDash([]);
   for (const d of [-CLARKIN_ROAD.halfWidth + 22, CLARKIN_ROAD.halfWidth - 22]) { line(ctx, offsetLine(CLARKIN_ROAD.centre, d)); ctx.stroke(); }
   ctx.restore();
-
-  // Asphalt yards
-  ctx.fillStyle = '#5f636a';
-  for (const p of ASPHALT_POLYS) { poly(ctx, p); ctx.fill(); }
-  ctx.save();
-  clipTo(ctx, ASPHALT_POLYS);
-  speckle(ctx, rng(31), 26000, ['rgba(255,255,255,0.06)', 'rgba(0,0,0,0.08)', 'rgba(120,110,95,0.10)'], 2.5);
-  blotches(ctx, rng(32), 220, ['#585c63', '#676a70', '#5a5751'], 12, 46, 0.4);
-  ctx.restore();
-  // carpark bays
-  ctx.strokeStyle = 'rgba(250,250,245,0.85)';
-  ctx.lineWidth = 1.3;
-  for (const b of BAYS) { poly(ctx, b); ctx.stroke(); }
 
   // Concrete pads and footpaths
   ctx.fillStyle = '#cdc8bc';
