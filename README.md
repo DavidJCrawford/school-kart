@@ -8,13 +8,13 @@ A top-down, toy-scale time-trial racer set in **Fairfield Intermediate School** 
 
 ## Controls
 
-| | Keyboard | Gamepad |
-|---|---|---|
-| Drive / brake | ↑ ↓ or W S | RT / LT (or A / B) |
-| Steer | ← → or A D | Left stick / D-pad |
-| Drift (hold, then let go for a mini-turbo) | Space | RB / X |
-| Back on track | R | Y |
-| Pause · quick restart · mute | Esc · Backspace · M | Start · Select |
+| | Keyboard | Gamepad | Phone (hold it sideways) |
+|---|---|---|---|
+| Drive / brake | ↑ ↓ or W S | RT / LT (or A / B) | Gas / Brake buttons, or d-pad ▲ ▼ |
+| Steer | ← → or A D | Left stick / D-pad | D-pad ◀ ▶ |
+| Drift (hold, then let go for a mini-turbo) | Space | RB / X | Drift button |
+| Back on track | R | Y | Back on track button |
+| Pause · quick restart · mute | Esc · Backspace · M | Start · Select | ❚❚ · Restart |
 
 ## Built with
 
