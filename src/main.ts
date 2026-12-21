@@ -63,6 +63,7 @@ function buildKartViews() {
   const ghostVehicle: VehicleId = store.best()?.vehicle ?? profile.vehicle;
   const k = `${profile.kart}/${profile.vehicle}/${ghostVehicle}`;
   kart.vehicle = vehicleById(profile.vehicle);
+  sfx.setVehicle(profile.vehicle);
   if (k === builtFor) return;
   builtFor = k;
   if (kartView) { scene.remove(kartView.root); kartView.dispose(); }

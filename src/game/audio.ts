@@ -1,3 +1,17 @@
+import type { VehicleId } from './vehicles';
+
+/**
+ * Engine voices, one per vehicle:
+ * - racer: high-pitched screaming saw that climbs through gears and drops at each shift
+ * - electric: clean sine whine with a fifth and a shimmering octave, slight vibrato, nearly silent at rest
+ * - truck: low distorted growl with a lumpy idle (amplitude wobble)
+ */
+const VOICES: Record<VehicleId, { o1: OscillatorType; o2: OscillatorType; mix2: number; drive: number }> = {
+  racer: { o1: 'sawtooth', o2: 'square', mix2: 0.2, drive: 0 },
+  electric: { o1: 'sine', o2: 'triangle', mix2: 0.35, drive: 0 },
+  truck: { o1: 'sawtooth', o2: 'square', mix2: 0.5, drive: 3.5 },
+};
+
 /** All sounds are synthesised (no audio files). */
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -6,6 +20,14 @@ export class Sfx {
   private eng1!: OscillatorNode;
   private eng2!: OscillatorNode;
   private engFilter!: BiquadFilterNode;
+  private eng3!: OscillatorNode;
+  private g2!: GainNode;
+  private g3!: GainNode;
+  private shaper!: WaveShaperNode;
+  private lfo!: OscillatorNode;
+  private amDepth!: GainNode;
+  private vibDepth!: GainNode;
+  private voice: VehicleId = 'racer';
   private skidGain!: GainNode;
   private noise!: AudioBuffer;
   muted = false;
@@ -26,20 +48,52 @@ export class Sfx {
     this.engFilter = ctx.createBiquadFilter();
     this.engFilter.type = 'lowpass';
     this.engFilter.frequency.value = 600;
+    this.shaper = ctx.createWaveShaper();
     this.engGain = ctx.createGain();
     this.engGain.gain.value = 0;
-    this.eng1 = ctx.createOscillator(); this.eng1.type = 'sawtooth';
-    this.eng2 = ctx.createOscillator(); this.eng2.type = 'square';
-    const g2 = ctx.createGain(); g2.gain.value = 0.35;
-    this.eng1.connect(this.engFilter); this.eng2.connect(g2); g2.connect(this.engFilter);
+    this.eng1 = ctx.createOscillator();
+    this.eng2 = ctx.createOscillator();
+    this.eng3 = ctx.createOscillator(); this.eng3.type = 'triangle';
+    this.g2 = ctx.createGain();
+    this.g3 = ctx.createGain(); this.g3.gain.value = 0;
+    this.eng1.connect(this.shaper); this.eng2.connect(this.g2); this.g2.connect(this.shaper);
+    this.eng3.connect(this.g3); this.g3.connect(this.engFilter);
+    this.shaper.connect(this.engFilter);
     this.engFilter.connect(this.engGain); this.engGain.connect(this.master);
-    this.eng1.start(); this.eng2.start();
+    // one LFO: amplitude wobble (truck's lumpy growl) and pitch vibrato (electric's warble)
+    this.lfo = ctx.createOscillator(); this.lfo.type = 'sine';
+    this.amDepth = ctx.createGain(); this.amDepth.gain.value = 0;
+    this.vibDepth = ctx.createGain(); this.vibDepth.gain.value = 0;
+    this.lfo.connect(this.amDepth); this.amDepth.connect(this.engGain.gain);
+    this.lfo.connect(this.vibDepth); this.vibDepth.connect(this.eng1.frequency);
+    this.eng1.start(); this.eng2.start(); this.eng3.start(); this.lfo.start();
+    this.applyVoice();
 
     const skid = ctx.createBufferSource(); skid.buffer = this.noise; skid.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 1.2;
     this.skidGain = ctx.createGain(); this.skidGain.gain.value = 0;
     skid.connect(bp); bp.connect(this.skidGain); this.skidGain.connect(this.master);
     skid.start();
+  }
+
+  /** Pick the engine sound for a vehicle. */
+  setVehicle(id: VehicleId) {
+    this.voice = id;
+    this.applyVoice();
+  }
+
+  private applyVoice() {
+    if (!this.ctx) return;
+    const v = VOICES[this.voice];
+    this.eng1.type = v.o1;
+    this.eng2.type = v.o2;
+    this.g2.gain.value = v.mix2;
+    this.g3.gain.value = this.voice === 'electric' ? 0.18 : 0;
+    if (v.drive > 0) {
+      const n = 1024, c = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(x * v.drive) / Math.tanh(v.drive); }
+      this.shaper.curve = c;
+    } else this.shaper.curve = null;
   }
 
   setMuted(m: boolean) {
@@ -50,12 +104,49 @@ export class Sfx {
   /** speed 0..~35, throttle 0..1, slip 0..1, onDirt for gravel crunch */
   engine(on: boolean, speed: number, throttle: number, slip: number, boost: boolean) {
     if (!this.ctx) return;
+    if (!on) this.amDepth.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     const t = this.ctx.currentTime;
-    const f = 55 + speed * 6.5 + (boost ? 40 : 0);
-    this.eng1.frequency.setTargetAtTime(f, t, 0.05);
-    this.eng2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
-    this.engFilter.frequency.setTargetAtTime(500 + throttle * 900 + speed * 20, t, 0.05);
-    this.engGain.gain.setTargetAtTime(on ? 0.07 + throttle * 0.06 : 0, t, 0.08);
+    const sp = Math.abs(speed), k = 0.05;
+    if (this.voice === 'racer') {
+      // seven short gears: pitch climbs within a gear and drops at each shift
+      const gear = Math.min(6, Math.floor(sp / 4.2)), inGear = Math.min(1, (sp - gear * 4.2) / 4.2);
+      const f = 300 + gear * 60 + inGear * 600 + throttle * 40 + (boost ? 120 : 0);
+      this.eng1.frequency.setTargetAtTime(f, t, 0.03);
+      this.eng2.frequency.setTargetAtTime(f * 2.003, t, 0.03);
+      this.engFilter.type = 'lowpass';
+      this.engFilter.frequency.setTargetAtTime(1800 + throttle * 2600 + sp * 40, t, k);
+      this.engFilter.Q.value = 2;
+      this.amDepth.gain.setTargetAtTime(0, t, k);
+      this.vibDepth.gain.setTargetAtTime(0, t, k);
+      this.engGain.gain.setTargetAtTime(on ? 0.05 + throttle * 0.05 : 0, t, 0.08);
+    } else if (this.voice === 'electric') {
+      // smooth whine rising with speed, a fifth above and a bright octave, slight warble
+      const f = 220 + sp * 42 + (boost ? 120 : 0);
+      this.eng1.frequency.setTargetAtTime(f, t, k);
+      this.eng2.frequency.setTargetAtTime(f * 1.5, t, k);
+      this.eng3.frequency.setTargetAtTime(f * 2.01, t, k);
+      this.engFilter.type = 'lowpass';
+      this.engFilter.frequency.setTargetAtTime(5000, t, k);
+      this.engFilter.Q.value = 0.7;
+      this.lfo.frequency.setTargetAtTime(5.5, t, k);
+      this.vibDepth.gain.setTargetAtTime(f * 0.012, t, k);
+      this.amDepth.gain.setTargetAtTime(0, t, k);
+      const level = Math.min(1, sp / 4) * (0.035 + throttle * 0.04) + 0.008;
+      this.engGain.gain.setTargetAtTime(on ? level : 0, t, 0.08);
+    } else {
+      // low, gritty growl with a lumpy wobble that speeds up with revs
+      const f = 34 + sp * 3.4 + throttle * 6 + (boost ? 18 : 0);
+      this.eng1.frequency.setTargetAtTime(f, t, k);
+      this.eng2.frequency.setTargetAtTime(f * 0.5, t, k);
+      this.engFilter.type = 'lowpass';
+      this.engFilter.frequency.setTargetAtTime(260 + throttle * 520 + sp * 12, t, k);
+      this.engFilter.Q.value = 4;
+      this.lfo.frequency.setTargetAtTime(7 + sp * 0.9, t, k);
+      this.vibDepth.gain.setTargetAtTime(0, t, k);
+      const base = on ? 0.05 + throttle * 0.04 : 0;
+      this.amDepth.gain.setTargetAtTime(base * 0.45, t, k);
+      this.engGain.gain.setTargetAtTime(base, t, 0.08);
+    }
     this.skidGain.gain.setTargetAtTime(on ? Math.max(0, slip - 0.3) * 0.25 : 0, t, 0.05);
   }
 

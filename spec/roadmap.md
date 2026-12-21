@@ -30,6 +30,7 @@
 - [x] Restart button in the HUD
 - [x] Map is a perfect rectangle, shown square-on on the title screen
 - [x] Detailed vehicle models: modern F1 car, Tesla, slammed 80s mini truck
+- [x] Fainter ghost; a different engine sound for each vehicle
 - [x] Share card + share targets
 - [x] Effects: dust, smoke, skid marks, mini-turbo
 - [x] Adaptive quality, perf pass at 1366x768

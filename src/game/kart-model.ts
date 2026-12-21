@@ -259,10 +259,13 @@ function truck(st: KartStyle): Layout {
   };
 }
 
+/** How see-through the ghost is (0 = invisible). Kept low so it never distracts. */
+export const GHOST_OPACITY = 0.2;
+
 /** Low-poly vehicle facing +X, about 4.5 m long. Body and each wheel are one draw call. */
 export function makeKart(style: KartStyle, vehicle: VehicleId = 'racer', ghost = false): KartView {
   const disposables: { dispose(): void }[] = [];
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: ghost, opacity: ghost ? 0.45 : 1, depthWrite: !ghost });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: ghost, opacity: ghost ? GHOST_OPACITY : 1, depthWrite: !ghost });
   disposables.push(mat);
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -274,7 +277,15 @@ export function makeKart(style: KartStyle, vehicle: VehicleId = 'racer', ghost =
   disposables.push(bodyGeo);
   const bodyMesh = new THREE.Mesh(bodyGeo, mat);
   body.add(bodyMesh);
-  if (!ghost) {
+  if (ghost) {
+    // Depth-only pre-pass so the faint ghost draws as one clean layer, without its inner parts showing through.
+    const pre = new THREE.MeshBasicMaterial({ colorWrite: false });
+    disposables.push(pre);
+    const pm = new THREE.Mesh(bodyGeo, pre);
+    pm.renderOrder = 3;
+    body.add(pm);
+    bodyMesh.renderOrder = 4;
+  } else {
     // Silhouette that shows through buildings and trees. It is drawn after the world but before
     // the vehicle itself (render order 1 vs 2), so it only tests against the world's depth and
     // only appears where something is in front; the vehicle then paints over it where visible.

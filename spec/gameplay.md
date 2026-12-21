@@ -42,7 +42,7 @@ The kart keeps its momentum when it turns, and grip pulls the slide back in line
 On asphalt the kart only twitches a few degrees unless you drift.
 
 ## Ghost
-* The personal-best **race** (all three laps) is saved on the device and replayed as a translucent copy of the vehicle it was driven in.
+* The personal-best **race** (all three laps) is saved on the device and replayed as a faint (20 % opaque) copy of the vehicle it was driven in, drawn as one clean layer so it never distracts.
 * Toggle in Garage (default on). Shown on the minimap as a hollow dot.
 * Split readout: at each lap line the HUD shows the delta vs the ghost's lap split (green ahead, red behind).
 
@@ -77,4 +77,9 @@ Arcade model; see `kb/tech/kart-physics.md`. Key feel targets:
 Six karts, cosmetic only (identical handling): Rocket (red), Sunny (yellow), Splash (blue), Pickle (green), Tangerine (orange), Bubblegum (pink). Each has a body colour, a contrasting helmet and a number.
 
 ## Audio
-Synthesised with Web Audio (no files): engine tone following speed, tyre squeal while sliding, bump thud, countdown beeps, lap chime, finish fanfare. M to mute; remembered.
+Synthesised with Web Audio (no files). Each vehicle has its own engine voice:
+* **F1 Racer**: high-pitched screaming saw (about 300-1200 Hz) that climbs through seven short gears and drops at each shift.
+* **Tesla**: clean electronic whine (sine plus a fifth and a shimmering octave, slight vibrato), rising smoothly with speed and almost silent at rest.
+* **Mini Truck**: low growl (about 35-125 Hz) through soft distortion, with a lumpy wobble that quickens with revs.
+
+Also: tyre squeal while sliding, bump thud, countdown beeps, lap chime, finish fanfare. M to mute; remembered.

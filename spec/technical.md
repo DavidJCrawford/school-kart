@@ -24,7 +24,7 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/race.ts` | Countdown, laps, timing, ghost recording/playback |
 | `game/camera-rig.ts` | Follow camera, title overview of the whole school, race-start swoop |
 | `game/input.ts` | Keyboard + gamepad, unified actions |
-| `game/audio.ts` | Synth sounds |
+| `game/audio.ts` | Synth sounds; one engine voice per vehicle (`setVehicle`) |
 | `game/quality.ts` | Adaptive resolution |
 | `ui/*.ts`, `ui/*.css` | Screens, HUD, minimap, tokens |
 | `share/share-card.ts`, `share/share.ts` | Card rendering and share targets |
