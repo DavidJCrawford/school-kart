@@ -10,7 +10,7 @@ import { Bales } from './game/bales';
 import { Cones } from './game/cones';
 import { TouchControls, goFullscreenLandscape, isTouchDevice, rotatePrompt } from './ui/touch';
 import { EastEnd, pizzaLid } from './game/east';
-import { diag, groundDiag, sampleFromAbove, type GroundLevel } from './game/ground-safe';
+import { diag, groundDiag, readbackWorks, sampleFromAbove, type GroundLevel } from './game/ground-safe';
 import { setDiagSource, showDiagnostics } from './debug';
 import { FIELD_POLY, SCHOOL_POLY } from './game/site-data';
 import { pointInPolyPx, xToPx, zToPy } from './game/coords';
@@ -54,7 +54,10 @@ scene.add(bales.mesh);
 if (params.get('ground')) world.setGroundLevel(Number(params.get('ground')) as GroundLevel); // testing
 {
   const s = track.samples.find(p => p.dirt) ?? track.samples[0];
+  const rb = readbackWorks(renderer);
+  diag(`GPU readback test: red plane reads ${rb.rgb.join(',')} ${rb.ok ? 'ok' : 'UNRELIABLE, skipping GPU checks'}`);
   for (;;) {
+    if (!rb.ok) break;
     const rgb = sampleFromAbove(renderer, scene, s.x, s.z);
     const ok = rgb[0] + rgb[1] + rgb[2] > 30;
     diag(`GPU check at level ${world.groundLevel}: rgb ${rgb.join(',')} ${ok ? 'ok' : 'BLACK'}`);

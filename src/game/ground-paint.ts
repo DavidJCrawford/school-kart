@@ -89,11 +89,12 @@ function trackRuns(track: Track, filter: (i: number) => boolean) {
 }
 
 /** Paints the stylised ground (no imagery, see ADR-002). */
-export function paintGround(track: Track, opts: { blur?: boolean } = {}): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = GROUND_TEX.w; c.height = GROUND_TEX.h;
-  const ctx = c.getContext('2d')!;
-  ctx.setTransform(S, 0, 0, S, -SITE.minX * S, -SITE.minY * S);
+/**
+ * Paints the ground onto any context whose transform maps GROUND_TEX pixels to its own
+ * (identity for a full-size canvas; a scale and offset for one tile of it).
+ */
+export function paintGroundOn(ctx: CanvasRenderingContext2D, track: Track, opts: { blur?: boolean } = {}) {
+  ctx.transform(S, 0, 0, S, -SITE.minX * S, -SITE.minY * S);
   const rand = rng(7);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -298,7 +299,6 @@ export function paintGround(track: Track, opts: { blur?: boolean } = {}): HTMLCa
   const [a, b, cc, d] = MAP_RECT;
   const join = fromUV(SCHOOL_UV.u1, EAST_UV.v0);
   line(ctx, [join, b, a, d, cc]); ctx.stroke();
-  return c;
 }
 
 /** Physics surface codes in the red channel. */

@@ -4,8 +4,8 @@ import { M_PER_PX, pxToWorld, pxToX, pxToZ, WORLD, type V2 } from './coords';
 import type { Track } from './track';
 import { bayPose, sailPoles, type Circle } from './collision';
 import type { Fence } from './fences';
-import { canvasBytes, diag, groundMaterial, groundTexture, type GroundLevel } from './ground-safe';
-import { paintBlob, paintChecker, paintDetail, paintGround, paintRoofStripes, paintWindows, rng } from './ground-paint';
+import { groundMaterial, groundTexture, paintGroundLevel, type GroundLevel } from './ground-safe';
+import { paintBlob, paintChecker, paintDetail, GROUND_TEX, paintGroundOn, paintRoofStripes, paintWindows, rng } from './ground-paint';
 
 export const tex = (c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean; aniso?: number } = {}) => {
   const t = new THREE.CanvasTexture(c);
@@ -247,14 +247,9 @@ export function buildWorld(track: Track, fences: Fence[]): World {
     groundParts.forEach(p => p.dispose()); groundParts = [];
     let map: THREE.Texture | null = null;
     if (level < 3) {
-      let bytes = canvasBytes(paintGround(track, { blur: level === 0 }), level === 2 ? 1024 : 2048, level === 0);
-      diag(`school ground level ${level}: painted ${bytes.w}x${bytes.h}, ${Math.round(bytes.blank * 100)}% blank`);
-      if (bytes.blank > 0.5 && level === 0) {
-        level = 1;
-        bytes = canvasBytes(paintGround(track, { blur: false }), 2048);
-        diag(`  blank canvas: repainted without blur, ${Math.round(bytes.blank * 100)}% blank`);
-      }
-      map = groundTexture(bytes, level);
+      const r = paintGroundLevel('school ground', GROUND_TEX.w, GROUND_TEX.h, (ctx, blur) => paintGroundOn(ctx, track, { blur }), level);
+      level = r.level;
+      map = groundTexture(r.bytes, level);
       groundParts.push(map);
     }
     const g = groundMaterial(level, map, detailTex);

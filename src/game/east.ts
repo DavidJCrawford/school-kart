@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { M_PER_PX, pxToWorld, pxToX, pxToZ, xToPx, zToPy } from './coords';
 import { Surface } from './track';
 import { addBuilding, GeoBuilder, tex } from './world';
-import { canvasBytes, diag, groundMaterial, groundTexture, type GroundLevel } from './ground-safe';
+import { groundMaterial, groundTexture, paintGroundLevel, type GroundLevel } from './ground-safe';
 import { blotches, line, offsetLine, paintDetail, paintRoofStripes, paintWindows, poly, rng, speckle } from './ground-paint';
 import {
   BAY_PITCH, BAY_RANGE, EAST_ASPHALT, EAST_BUILDINGS, EAST_CAR_POSES, EAST_ROADS, EAST_TREES, EAST_UV, MAP_ANG, PIZZA, ROUNDABOUT, distToLine, fromUV, inEast,
@@ -16,13 +16,11 @@ const FOOT = 20; // footpath centre beyond the road edge (site px)
 const REVEAL_S = 1.1;
 
 /** Paints the east end's ground in the map's rotated frame (canvas x along u, y along v). */
-function paintEastGround() {
-  const c = document.createElement('canvas');
-  c.width = TEX_W; c.height = TEX_H;
-  const ctx = c.getContext('2d')!;
+/** Paints the east ground onto a context whose transform maps TEX_W x TEX_H pixels to its own. */
+function paintEastGroundOn(ctx: CanvasRenderingContext2D) {
   const ca = Math.cos(MAP_ANG), sa = Math.sin(MAP_ANG);
   // site (x, y) -> canvas: S * (u - u0, v - v0)
-  ctx.setTransform(S * ca, -S * sa, S * sa, S * ca, -S * EAST_UV.u0, -S * EAST_UV.v0);
+  ctx.transform(S * ca, -S * sa, S * sa, S * ca, -S * EAST_UV.u0, -S * EAST_UV.v0);
   const corners = [fromUV(EAST_UV.u0, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v1), fromUV(EAST_UV.u0, EAST_UV.v1)];
 
   // lawns
@@ -103,7 +101,6 @@ function paintEastGround() {
   for (const b of EAST_BUILDINGS) { ctx.save(); ctx.translate(4, 8 + b.height * 2); poly(ctx, b.poly); ctx.restore(); ctx.fill(); }
   ctx.fillStyle = 'rgba(20,40,25,0.28)';
   for (const [x, y, r] of EAST_TREES) { ctx.beginPath(); ctx.arc(x + r * 0.5, y + r, r, 0, Math.PI * 2); ctx.fill(); }
-  return c;
 }
 
 /**
@@ -129,9 +126,8 @@ export class EastEnd {
     // same ground level as the school map (see ground-safe.ts)
     let groundMap: THREE.Texture | null = null;
     if (level < 3) {
-      const bytes = canvasBytes(paintEastGround(), level === 2 ? 1024 : 2048);
-      diag(`east ground level ${level}: painted ${bytes.w}x${bytes.h}, ${Math.round(bytes.blank * 100)}% blank`);
-      groundMap = keep(groundTexture(bytes, level));
+      const r = paintGroundLevel('east ground', TEX_W, TEX_H, ctx => paintEastGroundOn(ctx), level);
+      groundMap = keep(groundTexture(r.bytes, r.level));
     }
     const detailTex = keep(tex(paintDetail(), { repeat: true, srgb: false }));
     const cs = [fromUV(EAST_UV.u0, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v0), fromUV(EAST_UV.u1, EAST_UV.v1), fromUV(EAST_UV.u0, EAST_UV.v1)].map(pxToWorld);
