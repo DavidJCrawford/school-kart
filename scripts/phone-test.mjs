@@ -8,6 +8,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const runs = [
   ['webkit', 'iPhone SE'], ['webkit', 'iPhone 13 Mini'], ['webkit', 'iPhone 15'], ['webkit', 'iPhone 15 Pro Max'],
   ['chromium', 'Galaxy S24'], ['chromium', 'Galaxy A55'], ['chromium', 'Galaxy S8'], ['chromium', 'Pixel 7'],
+  ['webkit', 'iPad Mini'], ['webkit', 'iPad (gen 7)'], ['webkit', 'iPad Pro 11'], ['chromium', 'Galaxy Tab S4'], ['chromium', 'Galaxy Tab S9'],
 ];
 const only = process.argv[2]; const results = [];
 for (const [engine, name] of runs) {
@@ -37,17 +38,18 @@ for (const [engine, name] of runs) {
     await p.screenshot({ path: `${OUT}/${name.replace(/ /g, '_')}-race.png` });
     // layout: controls on screen and not overlapping each other or the HUD
     const lay = await p.evaluate(() => {
-      const R = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { s, l: r.left, t: r.top, r: r.right, b: r.bottom }; };
-      const items = ['.dpad', '.pedals', '.tmenu', '.hud .tl', '.hud .tc', '.hud .tr', '.hud .br'].map(R).filter(Boolean);
+      const R = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); if (!r.width) return null; return { s, l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+      const items = ['.dpad', '.pedals', '.tmenu', '.hud .tl', '.hud .tc', '.hud .tr', '.hud .br', '.hud .bl'].map(R).filter(Boolean);
       const over = []; const off = [];
       for (const a of items) { if (a.l < 0 || a.t < 0 || a.r > innerWidth + 0.5 || a.b > innerHeight + 0.5) off.push(a.s);
         for (const c of items) if (a.s < c.s && a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b) over.push(a.s + ' / ' + c.s); }
       const sz = s => { const e = document.querySelector(s).getBoundingClientRect(); return Math.round(Math.min(e.width, e.height)); };
+      window.__mini = !!R('.hud .bl');
       return { over, off, gas: sz('.tbtn.gas'), brake: sz('.tbtn.brake'), dir: sz('.dpad .left') };
     });
     lay.over.forEach(o => bad('overlap: ' + o)); lay.off.forEach(o => bad('off screen: ' + o));
     if (lay.brake < 44 || lay.dir < 44) bad(`buttons smaller than 44 px (brake ${lay.brake}, steer ${lay.dir})`);
-    r.buttons = `gas ${lay.gas}, brake ${lay.brake}, steer ${lay.dir}`;
+    r.buttons = `gas ${lay.gas}, brake ${lay.brake}, steer ${lay.dir}, minimap ${await p.evaluate(() => window.__mini ? 'yes' : 'no')}`;
     // ground colour: sample the middle band of the screenshot (no HUD there)
     const png = await p.screenshot({ clip: { x: land.width * 0.3, y: land.height * 0.3, width: land.width * 0.4, height: land.height * 0.35 }, scale: 'css' });
     const mean = await p.evaluate(async b64 => {
@@ -93,8 +95,14 @@ for (const [engine, name] of runs) {
     // pause pill works
     if (cdp) { await touch('touchStart', [[...(await p.evaluate(() => { const r = document.querySelector('[data-act=pause]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })), 7]]); await touch('touchEnd', []); await p.waitForTimeout(400);
       if (!(await p.locator('text=Paused').count())) bad('pause button did not pause'); }
+    // held upright: the rotate prompt covers the game and names the right device
+    const pc = await b.newContext({ ...d });
+    const pp = await pc.newPage(); await pp.goto(BASE); await pp.waitForTimeout(2500);
+    r.portrait = await pp.evaluate(() => { const el = document.querySelector('.rotate'); return el && getComputedStyle(el).display !== 'none' ? el.querySelector('h2').textContent : 'NOT SHOWN'; });
+    if (r.portrait === 'NOT SHOWN') bad('no rotate prompt when upright');
+    await pc.close();
   } catch (e) { bad('crashed: ' + e.message.split('\n')[0]); }
   if (errs.length) r.problems.push(...errs.slice(0, 3).map(e => 'page error: ' + e));
   results.push(r); await b.close();
-  console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${engine.padEnd(8)} ${name.padEnd(18)} ${r.size.padEnd(9)} speed ${r.speedGas} | ${r.buttons} | ground rgb ${r.ground?.rgb}` + (r.problems.length ? '\n       - ' + r.problems.join('\n       - ') : ''));
+  console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${engine.padEnd(8)} ${name.padEnd(18)} ${r.size.padEnd(9)} speed ${r.speedGas} | ${r.buttons} | ground ${r.ground?.rgb} | upright: ${r.portrait}` + (r.problems.length ? '\n       - ' + r.problems.join('\n       - ') : ''));
 }

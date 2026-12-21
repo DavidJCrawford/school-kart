@@ -132,9 +132,11 @@ function lockPageZoom() {
 
 /** Ask to turn the phone sideways while it is upright. */
 export function rotatePrompt() {
+  // tablets (iPad, Galaxy Tab) have a short side of 600 px or more; phones are under 500
+  const device = Math.min(screen.width, screen.height) >= 600 ? 'tablet' : 'phone';
   const el = document.createElement('div');
   el.className = 'rotate';
-  el.innerHTML = `<div class="rotate-card"><div class="rotate-phone" aria-hidden="true"></div><h2>Turn your phone sideways</h2><p>School Kart plays in landscape.</p></div>`;
+  el.innerHTML = `<div class="rotate-card"><div class="rotate-phone" aria-hidden="true"></div><h2>Turn your ${device} sideways</h2><p>School Kart plays in landscape.</p></div>`;
   document.body.append(el);
 }
 

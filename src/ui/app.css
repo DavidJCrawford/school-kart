@@ -204,7 +204,11 @@ html.touch .field { font-size: max(16px, 1em); }
 /* HUD rearranged around the thumbs */
 html.touch .hud .restart .key, html.touch .btn .key { display: none; }
 html.touch .hud .tl { left: calc(max(env(safe-area-inset-left), 0px) + 16px); }
-html.touch .hud .bl { left: 50%; bottom: auto; top: 50%; display: none; }
+html.touch .hud .bl { display: none; }
+/* Tablets (iPad, Galaxy Tab): room for the minimap above the steering buttons */
+@media (min-height: 600px) {
+  html.touch .hud .bl { display: block; left: calc(max(env(safe-area-inset-left), 0px) + 18px); bottom: calc(18px + min(28vh, 108px) + 18px); }
+}
 html.touch .hud .br { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: min(24vw, 180px); }
 html.touch .hud .tr { right: calc(max(env(safe-area-inset-right), 0px) + 16px); }
 html.touch .hud .speed-num { text-align: center; font-size: 26px; }

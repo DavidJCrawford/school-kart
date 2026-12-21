@@ -27,7 +27,7 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/race.ts` | Countdown, laps, timing, ghost recording/playback |
 | `game/camera-rig.ts` | Follow camera, title overview of the whole school, race-start swoop |
 | `game/input.ts` | Keyboard + gamepad + on-screen touch, unified actions |
-| `scripts/phone-test.mjs` | Phone test suite (Playwright): iPhones in WebKit and Galaxy/Pixel phones in Chromium, landscape; checks first-run flow, no auto-focus, layout fits without overlaps, ground not black, real multi-touch driving, no zoom on double taps, pause |
+| `scripts/phone-test.mjs` | Phone and tablet test suite (Playwright): 4 iPhones and 3 iPads in WebKit, 4 Android phones and 2 Galaxy Tabs in Chromium, landscape plus an upright check; checks first-run flow, no auto-focus, layout fits without overlaps, ground not black, real multi-touch driving, no zoom on double taps, pause |
 | `ui/touch.ts` | Touch-device detection, the d-pad/pedal overlay (pointer events, multi-touch), rotate prompt, full screen + landscape lock |
 | `game/audio.ts` | Synth sounds; one engine voice per vehicle (`setVehicle`) |
 | `game/quality.ts` | Adaptive resolution |
