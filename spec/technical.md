@@ -12,12 +12,15 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/track.ts` | Spline, samples, surface lookup, progress, checkpoints |
 | `game/physics.ts` | Kart state and fixed-step update |
 | `game/collision.ts` | Circle vs OBB/circle resolution |
-| `game/world.ts` | Builds the three.js scene (ground, track, buildings, trees, houses, props) |
+| `game/world.ts` | Builds the three.js scene (ground, buildings from outlines, fences, trees, props, hay bales) |
+| `game/fences.ts` | Fence lines, with gates cut where the lap crosses |
+| `game/cones.ts` | Knock-over cones (instanced, simple ballistic flight) |
+| `game/ground-paint.ts` | Paints the ground texture and the physics surface map from site data |
 | `game/ground-paint.ts` | Paints the 2048 ground texture on a canvas |
 | `game/kart-model.ts` | Low-poly kart mesh factory |
 | `game/effects.ts` | Dust/smoke particles, skid marks |
 | `game/race.ts` | Countdown, laps, timing, ghost recording/playback |
-| `game/camera-rig.ts` | Follow camera and title flyover |
+| `game/camera-rig.ts` | Follow camera, title overview of the whole school, race-start swoop |
 | `game/input.ts` | Keyboard + gamepad, unified actions |
 | `game/audio.ts` | Synth sounds |
 | `game/quality.ts` | Adaptive resolution |
@@ -32,7 +35,7 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 See `kb/platform/acer-chromebook-311.md`. Verified with `?stats` (FPS, draw calls, triangles, pixel ratio overlay).
 
 ## Debug flags (URL)
-`?debug` shows track samples, checkpoints and colliders. `?stats` shows the perf overlay. `?map` (dev only) overlays the local reference image on the ground. `?overview` shows the whole map straight down, framed exactly like the 1920x1080 reference image; in dev a slider (or `s`) fades the local satellite reference over it (`?overview=0.5` starts half-blended).
+`?debug` shows track samples, checkpoints and colliders. `?stats` shows the perf overlay. `?map` (dev only) overlays the local reference image on the ground. `?overview` shows the whole map straight down; in dev a slider (or `s`) fades the local satellite mosaic over it (`?overview=0.5` starts half-blended) and `&zoom=x,y,size` (site px) looks closely at one spot.
 
 ## Deploy
 GitHub Actions → Pages on push to `main`. `base: '/school-kart/'`.

@@ -90,7 +90,7 @@ export class UI {
         <div class="title">
           <span class="sticker">Fairfield Intermediate Grand Prix</span>
           <h1 class="wordmark">School<span>Kart</span></h1>
-          <p class="lede">Three laps through the classrooms, across the field and back to the carpark. Beat your ghost, then send your time to your friends.</p>
+          <p class="lede">Three laps through the classrooms, across the field, over the courts and out along Clarkin Road. Beat your ghost, then send your time to your friends.</p>
           ${o.best ? `<div class="chip"><span>Your best</span><span class="display">${timeHTML(fmt(o.best.totalTicks))}</span></div>` : ''}
           <div class="actions">
             <button class="btn primary" data-a="race" autofocus>${o.returning ? 'Race' : 'Start'}</button>
@@ -98,7 +98,7 @@ export class UI {
             <button class="btn ghost" data-a="help">How to play</button>
           </div>
         </div>
-        <p class="footer-note">A fan-made game, not affiliated with or endorsed by Fairfield Intermediate School. Open source. Nothing you do here leaves this device unless you share it.</p>
+        <p class="footer-note">A fan-made game, not affiliated with or endorsed by Fairfield Intermediate School. Open source. Nothing you do here leaves this device unless you share it. Map data © OpenStreetMap contributors.</p>
       </section>`);
     el.querySelector('[data-a=race]')!.addEventListener('click', o.onRace);
     el.querySelector('[data-a=garage]')!.addEventListener('click', o.onGarage);
@@ -170,7 +170,8 @@ export class UI {
           </table>
           <p><strong>Mini-turbo:</strong> hold drift through a corner while steering into it. Sparks turn blue, then orange. Let go for a boost.</p>
           <p><strong>Perfect start:</strong> press drive just as the third light comes on.</p>
-          <p>Grass is slow and skipping checkpoints doesn't count, so stay on the track.</p>
+          <p>Follow the chalk lines and cones. Grass off the track is slow, cones cost you a little speed, and skipping checkpoints doesn't count.</p>
+          <p class="credit">Building outlines and the school boundary: © OpenStreetMap contributors, under the Open Database Licence.</p>
           <div class="actions"><button class="btn primary" data-a="back">Got it</button></div>
         </div>
       </section>`);

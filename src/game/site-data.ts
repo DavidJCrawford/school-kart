@@ -1,180 +1,266 @@
 /**
- * Authored site data for Fairfield Intermediate, measured from the owner's
- * satellite reference (1920x1080 px, ~0.22 m/px). Everything here is in IMAGE
- * PIXELS; see coords.ts for the conversion to world metres.
+ * Authored site data for Fairfield Intermediate.
  *
- * Reality has been bent where the track needs room. See kb/site/buildings.md.
+ * Everything here is in SITE PIXELS: the pixel grid of the owner's zoomed
+ * satellite reference (≈9.25 px per metre, north up). Every other reference
+ * image was registered onto this grid with feature matching, and building
+ * outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL),
+ * checked against the imagery. See kb/site/reference-image.md and coords.ts.
+ *
+ * The imagery itself is never shipped (ADR-002); only these traced shapes are.
  */
 
 export type Px = readonly [number, number];
 
-export type RoofKind = 'gable' | 'hip' | 'flat' | 'octagon';
+/** Roof style. 'gable' needs a 4-point rectangle; 'flat' and 'pyramid' take any simple polygon. */
+export type RoofKind = 'gable' | 'hip' | 'flat' | 'pyramid';
 
 export interface BuildingDef {
   id: string;
-  /** centre, px */
-  cx: number;
-  cy: number;
-  /** footprint size before rotation, px (w along image x, h along image y) */
-  w: number;
-  h: number;
-  /** rotation in degrees, clockwise on the image */
-  rot: number;
+  /** footprint polygon, site px, any winding */
+  poly: Px[];
   /** wall height in metres */
   height: number;
   roof: RoofKind;
   roofColor: number;
   wallColor: number;
-  /** decoration only (no collision) */
-  ghost?: boolean;
+  /** collision is supplied by another part with the same outline */
+  noCollide?: boolean;
 }
 
-const GREY_ROOF = 0x7f8ea6;
-const GREY_ROOF_2 = 0x8c99ae;
-const WHITE_ROOF = 0xf1f3f6;
-const RED_ROOF = 0xb8483a;
-const WALL = 0xece4d6;
-const WALL_2 = 0xdfe6ec;
-const WALL_BRICK = 0xc9a58a;
+const ROOF = 0x7d8aa0;
+const ROOF_2 = 0x8b97ab;
+const ROOF_DARK = 0x6c7890;
+const ROOF_WHITE = 0xf2f4f7;
+const WALL = 0xece6da;
+const WALL_2 = 0xdfe5ea;
+
+/** Rectangle from three corners: p0→p1 is one edge, p1→p2 the next. */
+const rect = (p0: Px, p1: Px, p2: Px): Px[] => [p0, p1, p2, [p0[0] + p2[0] - p1[0], p0[1] + p2[1] - p1[1]]];
 
 export const BUILDINGS: BuildingDef[] = [
-  // School core
-  { id: 'north-block', cx: 983, cy: 503, w: 267, h: 43, rot: 0, height: 4.2, roof: 'gable', roofColor: GREY_ROOF, wallColor: WALL },
-  { id: 'mid-block', cx: 1025, cy: 615, w: 100, h: 46, rot: 0, height: 4.0, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'hall-annex', cx: 1303, cy: 505, w: 100, h: 56, rot: 0, height: 5.0, roof: 'hip', roofColor: GREY_ROOF, wallColor: WALL_2 },
-  { id: 'hall', cx: 1306, cy: 578, w: 106, h: 106, rot: 0, height: 7.5, roof: 'octagon', roofColor: WHITE_ROOF, wallColor: WALL_2 },
-  { id: 'east-annex', cx: 1210, cy: 590, w: 90, h: 100, rot: 0, height: 4.2, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'central-complex', cx: 1265, cy: 707, w: 140, h: 105, rot: 0, height: 4.8, roof: 'hip', roofColor: GREY_ROOF, wallColor: WALL },
-  { id: 'east-long-north', cx: 1375, cy: 645, w: 40, h: 100, rot: -4, height: 4.0, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'east-long-south', cx: 1378, cy: 738, w: 70, h: 128, rot: -6, height: 4.6, roof: 'gable', roofColor: GREY_ROOF, wallColor: WALL_2 },
-  { id: 'sw-a', cx: 862, cy: 660, w: 75, h: 44, rot: -18, height: 4.0, roof: 'gable', roofColor: GREY_ROOF, wallColor: WALL },
-  { id: 'sw-b', cx: 932, cy: 683, w: 72, h: 48, rot: 38, height: 4.0, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'sw-c', cx: 874, cy: 742, w: 80, h: 40, rot: -20, height: 4.0, roof: 'gable', roofColor: GREY_ROOF, wallColor: WALL },
-  { id: 'diag-block', cx: 1035, cy: 750, w: 140, h: 45, rot: 20, height: 4.2, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'sw-d', cx: 926, cy: 802, w: 85, h: 44, rot: -25, height: 4.0, roof: 'gable', roofColor: GREY_ROOF, wallColor: WALL },
-  { id: 'sw-e', cx: 766, cy: 840, w: 50, h: 34, rot: -12, height: 3.6, roof: 'gable', roofColor: GREY_ROOF_2, wallColor: WALL },
-  { id: 'pavilion', cx: 1040, cy: 688, w: 36, h: 36, rot: 0, height: 3.0, roof: 'octagon', roofColor: WHITE_ROOF, wallColor: WALL_2 },
-  { id: 'portables', cx: 657, cy: 405, w: 34, h: 90, rot: 0, height: 3.2, roof: 'flat', roofColor: 0x9a8f80, wallColor: WALL_BRICK },
-  { id: 'dental-clinic', cx: 1352, cy: 205, w: 100, h: 40, rot: -14, height: 3.6, roof: 'hip', roofColor: 0x9fc4e8, wallColor: WALL_2 },
-
-  // Neighbouring red-roofed campus to the north-west (decor)
-  { id: 'nw-1', cx: 345, cy: 165, w: 75, h: 210, rot: -12, height: 7, roof: 'gable', roofColor: RED_ROOF, wallColor: WALL_BRICK },
-  { id: 'nw-2', cx: 485, cy: 110, w: 80, h: 150, rot: -12, height: 7, roof: 'gable', roofColor: RED_ROOF, wallColor: WALL_BRICK },
-  { id: 'nw-3', cx: 665, cy: 125, w: 145, h: 105, rot: -8, height: 6, roof: 'hip', roofColor: RED_ROOF, wallColor: WALL_BRICK },
-  { id: 'nw-4', cx: 530, cy: 215, w: 110, h: 40, rot: -15, height: 4, roof: 'gable', roofColor: 0xa65a3c, wallColor: WALL_BRICK },
-  { id: 'nw-5', cx: 290, cy: 220, w: 60, h: 70, rot: -10, height: 5, roof: 'hip', roofColor: 0x8f8f8f, wallColor: WALL_2 },
+  // North row (OSM 5403 / 5372 / 5376)
+  { id: 'nw-block', poly: rect([240, 208], [472, 206], [473, 312]), height: 4.2, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'nw-block-wing', poly: rect([331, 300], [422, 300], [422, 403]), height: 4.2, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  { id: 'north-block', poly: rect([475, 228], [849, 225], [850, 330]), height: 4.2, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'north-block-east', poly: rect([860, 226], [1075, 224], [1076, 326]), height: 4.2, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  // Middle block (5383)
+  { id: 'mid-block', poly: rect([726, 485], [1111, 481], [1112, 607]), height: 4.2, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  // Central complex (5301): outline plus gabled wings on top
+  {
+    id: 'complex', height: 4.4, roof: 'flat', roofColor: ROOF_DARK, wallColor: WALL_2,
+    poly: [[1020, 820], [1014, 792], [1011, 746], [1013, 722], [1021, 691], [1074, 691], [1074, 659], [1300, 653], [1297, 607], [1226, 569], [1239, 550], [1239, 486], [1269, 489], [1287, 498], [1292, 472], [1091, 472], [1090, 357], [1290, 356], [1293, 352], [1426, 350], [1426, 488], [1366, 492], [1364, 505], [1415, 503], [1418, 644], [1453, 647], [1523, 629], [1534, 656], [1570, 643], [1587, 682], [1657, 684], [1659, 782], [1679, 842], [1566, 884], [1537, 819], [1429, 862], [1401, 801], [1329, 824], [1327, 889], [1196, 940], [1166, 856], [1071, 859], [1069, 817]],
+  },
+  { id: 'complex-ne-a', poly: rect([1091, 357], [1290, 356], [1291, 472]), height: 4.6, roof: 'gable', roofColor: ROOF, wallColor: WALL_2, noCollide: true },
+  { id: 'complex-ne-b', poly: rect([1293, 352], [1426, 350], [1426, 488]), height: 4.8, roof: 'hip', roofColor: ROOF_2, wallColor: WALL_2, noCollide: true },
+  { id: 'complex-admin', poly: rect([1298, 492], [1416, 492], [1418, 646]), height: 4.6, roof: 'gable', roofColor: ROOF, wallColor: WALL_2, noCollide: true },
+  { id: 'complex-main', poly: rect([1076, 662], [1325, 655], [1327, 856]), height: 4.8, roof: 'gable', roofColor: ROOF, wallColor: WALL_2, noCollide: true },
+  { id: 'complex-wing-a', poly: rect([1385, 770], [1518, 742], [1537, 819]), height: 4.6, roof: 'gable', roofColor: ROOF_2, wallColor: WALL_2, noCollide: true },
+  { id: 'complex-wing-b', poly: rect([1537, 735], [1655, 725], [1672, 840]), height: 4.6, roof: 'gable', roofColor: ROOF_2, wallColor: WALL_2, noCollide: true },
+  // Hall (5395): grey gym block and the white octagonal hall
+  { id: 'hall-annex', poly: [[1460, 167], [1627, 165], [1725, 290], [1647, 350], [1600, 302], [1545, 302], [1523, 345], [1462, 297]], height: 6, roof: 'flat', roofColor: ROOF_2, wallColor: WALL_2 },
+  { id: 'hall', poly: [[1523, 345], [1545, 302], [1600, 302], [1647, 350], [1732, 458], [1640, 529], [1514, 530], [1435, 468]], height: 7.2, roof: 'pyramid', roofColor: ROOF_WHITE, wallColor: WALL_2 },
+  { id: 'hall-leanto', poly: rect([1430, 186], [1454, 186], [1454, 298]), height: 3, roof: 'flat', roofColor: ROOF_DARK, wallColor: WALL_2 },
+  // East block and the Taekwondo wing (5300)
+  {
+    id: 'east', height: 4.2, roof: 'flat', roofColor: ROOF_DARK, wallColor: WALL,
+    poly: [[1593, 1175], [1894, 1015], [1857, 932], [1851, 904], [1900, 895], [1884, 841], [1856, 849], [1788, 500], [1740, 509], [1756, 595], [1704, 606], [1760, 882], [1697, 896], [1674, 955], [1700, 1006], [1543, 1090]],
+  },
+  { id: 'east-block', poly: rect([1704, 606], [1760, 882], [1853, 863]), height: 4.4, roof: 'gable', roofColor: ROOF, wallColor: WALL, noCollide: true },
+  { id: 'east-block-top', poly: rect([1740, 509], [1788, 500], [1806, 592]), height: 4.4, roof: 'gable', roofColor: ROOF_2, wallColor: WALL, noCollide: true },
+  { id: 'taekwondo', poly: rect([1543, 1090], [1593, 1175], [1894, 1015]), height: 4.6, roof: 'gable', roofColor: ROOF, wallColor: WALL, noCollide: true },
+  { id: 'east-shed', poly: rect([1862, 920], [1905, 905], [1938, 997]), height: 3.2, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  // South-west classrooms
+  { id: 'long-block', poly: rect([730, 788], [1133, 917], [1098, 1026]), height: 4.2, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'block-5331', poly: rect([582, 619], [728, 751], [650, 835]), height: 4, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  { id: 'block-5399-a', poly: rect([307, 665], [398, 641], [425, 735]), height: 4, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'block-5399-b', poly: rect([389, 642], [465, 579], [526, 652]), height: 4, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'block-5400-a', poly: rect([361, 885], [453, 857], [478, 940]), height: 4, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  { id: 'block-5400-b', poly: rect([453, 857], [523, 784], [580, 839]), height: 4, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
+  { id: 'block-2132', poly: [[614, 925], [692, 1030], [526, 1152], [468, 1074], [513, 1040], [493, 1014]], height: 4.2, roof: 'flat', roofColor: ROOF_DARK, wallColor: WALL },
+  { id: 'block-2132-roof', poly: rect([493, 1014], [614, 925], [692, 1030]), height: 4.4, roof: 'gable', roofColor: ROOF, wallColor: WALL, noCollide: true },
+  { id: 'block-5356', poly: rect([667, 1060], [760, 995], [800, 1051]), height: 4, roof: 'gable', roofColor: ROOF_DARK, wallColor: WALL },
+  { id: 'shed-6446', poly: rect([1042, 1036], [1089, 1026], [1094, 1049]), height: 2.6, roof: 'gable', roofColor: 0x9fc0d8, wallColor: WALL },
+  { id: 'sw-house-a', poly: rect([69, 1103], [228, 1062], [249, 1141]), height: 3.8, roof: 'gable', roofColor: ROOF, wallColor: WALL },
+  { id: 'sw-house-b', poly: rect([130, 1172], [183, 1158], [207, 1251]), height: 3.6, roof: 'gable', roofColor: ROOF_2, wallColor: WALL },
 ];
 
-/** Closed track control points (image px), in driving order. Start/finish is near index 1. */
-export const TRACK_POINTS: Px[] = [
-  [1420, 850],
-  [1300, 852],
-  [1215, 830],
-  [1165, 790],
-  [1150, 735],
-  [1140, 680],
-  [1122, 622],
-  [1095, 566],
-  [1030, 556],
-  [940, 556],
-  [880, 575],
-  [812, 545],
-  [790, 470], // top of the ramp onto the field: dirt starts here
-  [745, 385],
-  [735, 275],
-  [790, 195],
-  [900, 165],
-  [1010, 190],
-  [1040, 255],
-  [985, 330],
-  [995, 410],
-  [1080, 432],
-  [1150, 365],
-  [1165, 245],
-  [1220, 170],
-  [1262, 245],
-  [1255, 345],
-  [1262, 425], // off the field: asphalt again
-  [1330, 440],
-  [1395, 470],
-  [1410, 560],
-  [1440, 640],
-  [1455, 760],
-  [1440, 820],
+/** Shade sails (white tents): centre, radius (site px). */
+export const SHADE_SAILS: (readonly [number, number, number])[] = [[880, 738, 62]];
+
+/** Simple props: [kind, centre x, centre y, w px, h px, rot deg]. Solid. */
+export type PropKind = 'container' | 'nets' | 'frame' | 'tower' | 'spinner';
+export const PROPS: (readonly [PropKind, number, number, number, number, number])[] = [
+  ['container', 1725, 262, 30, 115, 0],
+  ['nets', -141, 252, 58, 108, -14],
+  ['frame', 4, 28, 66, 130, -14],
+  ['tower', 32, 163, 42, 58, -8],
+  ['spinner', -20, -100, 36, 36, 0],
 ];
 
-/** Control-point index range (inclusive start, exclusive end) whose spline segments are dirt. */
-export const DIRT_RANGE: readonly [number, number] = [12, 27];
-
-/** Start/finish line position (image px). */
-export const START_LINE: Px = [1372, 851];
-
-export const TRACK_WIDTH_M = { asphalt: 10, dirt: 12 } as const;
-
-/** Areas painted as carpark asphalt (fast off-line surface). */
-export const CARPARK_POLY: Px[] = [
-  [1288, 800], [1468, 800], [1474, 896], [1286, 906],
+/** The school boundary (OSM), and the extra strips of the outside world we show. */
+export const SCHOOL_POLY: Px[] = [
+  [118, 1334], [-406, -463], [1408, -974], [1533, -555], [1544, -509], [2063, 1220], [1768, 1303], [1641, 1339], [1527, 1371], [1294, 1437], [1172, 1026],
 ];
-
-/** Paved school grounds (courtyards, paths): medium-speed surface. */
-export const PAVING_POLYS: Px[][] = [
-  [[845, 470], [1365, 458], [1445, 600], [1448, 800], [1290, 800], [1160, 880], [980, 860], [845, 820], [835, 560]],
+export const DRIVEWAY_POLY: Px[] = [[352, 1240], [416, 1228], [552, 1650], [560, 1700], [490, 1716], [480, 1668]];
+export const CLARKIN_POLY: Px[] = [
+  [420, 1668], [913, 1532], [1408, 1389], [1957, 1230], [2150, 1176], [2150, 1366], [2009, 1407], [1460, 1566], [965, 1709], [480, 1848], [420, 1866],
 ];
+/** Areas shown in full. Everything else is painted as a plain hedge-green "outside". */
+export const VISIBLE_POLYS: Px[][] = [SCHOOL_POLY, DRIVEWAY_POLY, CLARKIN_POLY];
 
-/** Field (dry grass) outline, painted only. */
+/** Clarkin Road centreline (OSM) and its pieces. Half width to the kerb, in px. */
+export const CLARKIN_ROAD = {
+  centre: [[300, 1800], [541, 1730], [811, 1652], [938, 1618], [1433, 1475], [1508, 1453], [1588, 1428], [1982, 1316], [2200, 1254]] as Px[],
+  halfWidth: 60,
+  footpathNorth: [[300, 1712], [520, 1656], [576, 1647], [1484, 1383], [1527, 1371], [2200, 1176]] as Px[],
+  footpathSouth: [[300, 1888], [990, 1689], [1106, 1652], [1171, 1626], [1457, 1545], [2200, 1335]] as Px[],
+};
+
+/** Ground surfaces, painted in this order (later wins). */
 export const FIELD_POLY: Px[] = [
-  [610, 150], [760, 150], [880, 120], [1120, 125], [1250, 140], [1300, 200], [1298, 460], [1120, 470], [840, 478], [600, 470],
+  [-300, -430], [150, -560], [700, -770], [1390, -950], [1440, -560], [1585, -40], [1600, 70], [1440, 150], [1080, 195], [250, 200], [160, 226], [-140, 296], [-230, 150],
+];
+/** Lush lawn strip on the west of the field and the north-west corner (painted greener). */
+export const LAWN_POLYS: Px[][] = [
+  [[-406, -463], [-150, -540], [-60, -420], [-240, -360], [-260, 300], [-330, 300]],
 ];
 
-export const COURTS = { cx: 697, cy: 622, w: 175, h: 260, rot: -8 } as const;
-
-export const WICKET = { cx: 1067, cy: 310, w: 12, h: 92, rot: -4 } as const;
-export const OVAL = { cx: 1080, cy: 300, r: 125 } as const;
-
-export interface RoadDef { pts: Px[]; width: number; centreLine?: boolean }
-
-export const ROADS: RoadDef[] = [
-  { pts: [[800, 1100], [1060, 1020], [1300, 955], [1600, 870], [1940, 765]], width: 58, centreLine: true },
-  { pts: [[1230, 30], [1300, 110], [1450, 150], [1500, 270], [1600, 380], [1940, 300]], width: 34 },
-  { pts: [[1430, 0], [1450, 150]], width: 30 },
-  { pts: [[60, 540], [110, 780], [180, 900], [260, 1100]], width: 32 },
-  { pts: [[60, 540], [250, 490], [460, 440]], width: 30 },
-  { pts: [[180, 880], [380, 830], [545, 775]], width: 30 },
-  { pts: [[1690, 860], [1700, 960], [1730, 1100]], width: 30 },
-  { pts: [[1295, 905], [1300, 960]], width: 30 }, // carpark entrance
+/** Asphalt yards (dark), site px. */
+export const ASPHALT_POLYS: Px[][] = [
+  // central courtyard round the shade sail and down to the south-west yard
+  [[600, 612], [1112, 610], [1110, 650], [1074, 660], [1021, 691], [1011, 746], [1014, 792], [1020, 820], [1069, 817], [1071, 859], [1166, 856], [1150, 905], [1100, 905], [1133, 917], [730, 788], [700, 800], [650, 835], [600, 790], [728, 751], [582, 619]],
+  // gap between the long block and the shade sail, and the SW yard
+  [[650, 835], [700, 800], [730, 788], [695, 897], [614, 925], [540, 975], [493, 1014], [468, 1074], [430, 1110], [420, 1228], [352, 1240], [300, 1150], [270, 1000], [384, 962], [492, 925], [580, 839]],
+  [[526, 1152], [692, 1030], [720, 1090], [667, 1100], [560, 1200], [420, 1228], [430, 1110], [468, 1074]],
+  // south courtyard and the courtyard behind the Taekwondo wing
+  [[1166, 856], [1327, 889], [1329, 824], [1401, 801], [1429, 862], [1537, 819], [1566, 884], [1679, 842], [1700, 1006], [1543, 1090], [1500, 1060], [1430, 930], [1300, 950], [1196, 940]],
+  // corridor between the complex and the east block, and the pocket south of the hall
+  [[1657, 684], [1704, 606], [1756, 595], [1740, 509], [1732, 458], [1640, 529], [1514, 530], [1453, 600], [1418, 644], [1453, 647], [1523, 629], [1534, 656], [1570, 643], [1587, 682], [1659, 782], [1679, 842], [1697, 896], [1760, 882]],
+  // paved strip north of the complex and the hall
+  [[1076, 316], [1424, 310], [1430, 186], [1470, 132], [1545, 110], [1650, 60], [1700, 120], [1627, 165], [1460, 167], [1454, 300], [1426, 350], [1091, 357]],
+  // east service road along the boundary
+  [[1440, -520], [1480, -520], [1640, 10], [1720, 120], [1775, 300], [1790, 420], [1740, 470], [1735, 330], [1695, 190], [1650, 80], [1600, 40]],
+  // forecourt and the carpark entrance
+  [[1400, 1250], [1640, 1180], [1700, 1230], [1740, 1252], [1811, 1290], [1836, 1357], [1641, 1339], [1527, 1371], [1440, 1395]],
+  // front carpark (OSM)
+  [[1657, 1228], [1643, 1174], [1670, 1165], [1682, 1154], [1682, 1140], [1846, 1054], [1925, 1029], [1971, 1014], [2029, 1211], [1978, 1225], [1834, 1263], [1816, 1208], [1787, 1199], [1750, 1199]],
+  // driveway out to Clarkin Rd
+  DRIVEWAY_POLY,
 ];
 
-/** Hand-placed trees: [x, y, radius px]. */
+/** Concrete footpaths and pads (light), as polylines with a width in px. */
+export const PATHS: { pts: Px[]; w: number }[] = [
+  { pts: [[471, 348], [615, 345], [1080, 340], [1297, 333]], w: 16 },
+  { pts: [[607, 345], [607, 470], [610, 619], [716, 720], [741, 756]], w: 16 },
+  { pts: [[717, 470], [716, 720]], w: 12 },
+  { pts: [[615, 470], [1073, 470], [1122, 478], [1276, 479]], w: 12 },
+  { pts: [[1118, 478], [1118, 625]], w: 18 },
+  { pts: [[1501, 1379], [1560, 1268], [1508, 1099], [1498, 1080], [1428, 933]], w: 18 },
+  { pts: [[1504, 1092], [1377, 1015]], w: 14 },
+  { pts: [[1498, 1080], [1521, 1026], [1556, 971], [1577, 912], [1585, 902]], w: 14 },
+  { pts: [[500, 377], [500, 500]], w: 8 },
+];
+export const CONCRETE_POLYS: Px[][] = [
+  // pad beside the tennis courts
+  [[206, 330], [300, 332], [302, 562], [348, 598], [292, 612]],
+  // pad east of the north-west block's wing
+  [[427, 345], [472, 345], [472, 425], [427, 425]],
+];
+
+/** Garden beds and bare dirt (brown). */
+export const GARDEN_POLYS: Px[][] = [
+  [[502, 372], [589, 371], [591, 596], [504, 597]],
+  [[379, 450], [503, 449], [504, 518], [380, 518]],
+];
+/** Inner courtyard garden with crossing paths. */
+export const COURTYARD_GARDEN: Px[] = [[1126, 495], [1226, 495], [1226, 625], [1126, 625]];
+
+/** Tennis/netball courts: one fenced block of four, from three corners. */
+export const COURTS: Px[] = rect([-141, 307], [166, 231], [334, 847]);
+/** Gaps in the court fence where the track goes through: [edge index, from t, to t]. Edge 0 = north, 1 = east, 2 = south, 3 = west. */
+export const COURT_GATES: (readonly [number, number, number])[] = [[0, 0.3, 0.62], [2, 0.18, 0.5]];
+
+/** Playground bark area (OSM). */
+export const PLAYGROUND_POLY: Px[] = [[-78, -141], [25, -165], [104, 169], [0, 193]];
+
+/** Cricket wicket and the faint oval boundary line on the field. */
+export const WICKET = { cx: 925, cy: -235, w: 26, h: 215, rot: -5 } as const;
+export const OVAL = { cx: 965, cy: -300, rx: 400, ry: 330 } as const;
+
+/** Trees: [x, y, canopy radius] in site px. */
 export const TREES: (readonly [number, number, number])[] = [
-  // Field north tree line
-  [770, 118, 16], [800, 108, 18], [832, 112, 15], [862, 104, 17], [895, 110, 16], [928, 100, 18], [960, 104, 15],
-  [992, 96, 17], [1025, 92, 15], [1058, 88, 16], [1090, 80, 14], [1150, 60, 20], [1190, 50, 15],
-  // Field west edge
-  [612, 260, 14], [604, 300, 12], [630, 450, 16], [600, 500, 14],
-  // Between field and hall
-  [1140, 485, 15], [1172, 478, 16], [1205, 486, 14],
-  // Front lawn and carpark
-  [1180, 868, 16], [1208, 896, 14], [1250, 780, 15], [1288, 790, 13], [1155, 905, 15],
-  // Courtyards
-  [935, 600, 13], [1096, 695, 12], [880, 610, 12], [960, 640, 11],
-  // West residential and others
-  [600, 430, 15], [545, 470, 14], [565, 520, 16], [440, 330, 18], [300, 330, 16], [180, 470, 15], [130, 700, 14],
-  [470, 640, 15], [610, 700, 16], [580, 760, 15], [300, 790, 18], [800, 950, 20], [990, 990, 16], [1380, 990, 22],
-  [1520, 960, 18], [1690, 700, 14], [1780, 880, 20], [1850, 650, 15], [1620, 320, 14], [1720, 160, 16],
-  [1520, 110, 14], [1380, 300, 14], [1240, 20, 18], [1090, 30, 16], [940, 40, 16], [1480, 520, 16], [1490, 700, 15],
+  // north boundary belt
+  [190, -650, 42], [275, -672, 44], [372, -688, 46], [462, -702, 44], [550, -726, 46], [628, -750, 42], [712, -770, 44],
+  [800, -808, 42], [878, -834, 40], [952, -858, 40], [1075, -898, 44], [1150, -922, 40], [1250, -940, 40], [1335, -958, 38],
+  // north-west corner
+  [-150, -470, 40], [-75, -505, 36], [5, -548, 34], [90, -566, 32], [-262, -440, 34], [-200, -380, 22],
+  // field edges
+  [-50, 212, 25], [1578, 108, 30],
+  // south edge of the field, behind the hall
+  [1120, 222, 40], [1198, 206, 42], [1276, 218, 40], [1350, 206, 38],
+  // the big tree group between the north and middle blocks
+  [680, 428, 40], [760, 424, 40], [840, 422, 42], [920, 424, 40], [1000, 424, 40], [1066, 430, 30],
+  [722, 466, 26], [802, 462, 28], [882, 466, 26], [962, 462, 28], [1040, 466, 24],
+  // around the shade sail
+  [480, 642, 20], [598, 728, 40], [832, 722, 38], [692, 682, 20],
+  // between classroom blocks
+  [400, 796, 22], [540, 975, 26], [690, 972, 22], [822, 980, 30], [880, 1050, 40], [950, 1070, 36], [275, 1160, 32],
+  // front lawn tree belt
+  [1248, 1012, 46], [1185, 1055, 38], [1252, 1062, 34], [1300, 1020, 38], [1330, 1085, 40], [1310, 1150, 36],
+  [1352, 1185, 34], [1362, 1252, 34], [1392, 1312, 28],
+  [1465, 1130, 15], [1470, 1182, 22], [1565, 1185, 28],
+  // east boundary
+  [1800, 300, 30], [1812, 400, 30], [1832, 480, 26], [1900, 760, 30], [1930, 880, 26],
 ];
 
-/** Parked cars: [x, y, rot deg, colour]. Solid. */
-export const PARKED_CARS: (readonly [number, number, number, number])[] = [
-  [1312, 896, 90, 0xd8d8d8], [1336, 897, 90, 0x3d5a80], [1384, 896, 90, 0xb03a2e], [1408, 895, 90, 0xeeeeee],
-  [1432, 894, 90, 0x2e2e2e], [1456, 893, 90, 0x7aa95c], [1340, 812, 90, 0xe9c46a], [1388, 810, 90, 0x8d99ae],
+/** Carpark bays (OSM parking spaces). */
+export const BAYS: Px[][] = [
+  [[1878,1251],[1871,1229],[1913,1218],[1920,1240]], [[1871,1229],[1865,1208],[1907,1197],[1913,1218]],
+  [[1907,1197],[1901,1175],[1859,1187],[1865,1208]], [[1901,1175],[1895,1154],[1854,1166],[1859,1187]],
+  [[1895,1154],[1889,1133],[1849,1144],[1854,1166]], [[1889,1133],[1883,1112],[1843,1123],[1849,1144]],
+  [[1843,1123],[1803,1134],[1809,1156],[1849,1144]], [[1849,1144],[1854,1166],[1814,1177],[1809,1156]],
+  [[1854,1166],[1859,1187],[1820,1199],[1814,1177]], [[1859,1187],[1865,1208],[1828,1220],[1820,1199]],
+  [[1865,1208],[1871,1229],[1834,1240],[1828,1220]], [[1871,1229],[1878,1251],[1840,1261],[1834,1240]],
+  [[1978,1225],[1971,1201],[2022,1185],[2029,1211]], [[1971,1201],[1967,1180],[2016,1165],[2022,1185]],
+  [[1967,1180],[1961,1158],[2009,1143],[2016,1165]], [[1961,1158],[1955,1136],[2003,1122],[2009,1143]],
+  [[1955,1136],[1949,1115],[1997,1101],[2003,1122]], [[1949,1115],[1944,1094],[1991,1080],[1997,1101]],
+  [[1944,1094],[1938,1073],[1985,1059],[1991,1080]], [[1938,1073],[1931,1052],[1978,1036],[1985,1059]],
+  [[1931,1052],[1925,1029],[1971,1014],[1978,1036]], [[1686,1185],[1646,1201],[1654,1225],[1696,1212]],
 ];
 
-/** Excluded from procedural houses: the school grounds and NW campus (px polygon). */
-export const NO_HOUSE_POLYS: Px[][] = [
-  [[590, 60], [1320, 60], [1320, 450], [1480, 460], [1490, 900], [1280, 930], [820, 880], [590, 790]],
-  [[230, 0], [760, 0], [760, 260], [230, 280]],
-  [[1270, 150], [1420, 150], [1420, 260], [1270, 260]],
+/** Parked cars: [bay index, colour]. Solid. */
+export const PARKED_CARS: (readonly [number, number])[] = [
+  [0, 0xd8d8d8], [2, 0x3d5a80], [5, 0xb03a2e], [7, 0xeeeeee], [10, 0x2e2e2e],
+  [12, 0x7aa95c], [13, 0xe9c46a], [16, 0x8d99ae], [18, 0xf4f1ea], [20, 0x5b6b7a],
 ];
 
-export const MAP_PX = { w: 1920, h: 1080 } as const;
+/**
+ * Closed track control points in driving order: [x, y, width m, flags].
+ * Flags: 'd' = rally dirt on the field.
+ */
+export const TRACK_POINTS: (readonly [number, number, number, string?])[] = [
+  // front forecourt (start/finish) and up past the Taekwondo wing
+  [1585, 1350, 8], [1572, 1280, 7], [1532, 1222, 6], [1508, 1158, 6], [1494, 1088, 6], [1462, 1005, 6],
+  // south courtyard, then west through the gap beside the long block
+  [1400, 960, 6], [1300, 952, 6], [1222, 978, 5], [1182, 966, 5], [1163, 927, 5], [1140, 894, 4.4], [1077, 877, 3.8], [1040, 860, 4.6],
+  // round the shade sail and north-west up the diagonal path
+  [960, 820, 6], [886, 793, 6], [806, 775, 6], [760, 700, 6], [694, 634, 6], [622, 590, 5.5],
+  // up the west path, then east along the north path
+  [606, 500, 5.5], [610, 420, 5.5], [640, 368, 5.5], [760, 364, 5.5], [960, 368, 5.5], [1050, 358, 4.4], [1083, 342, 3.8], [1118, 325, 4.6], [1297, 321, 6],
+  // under the trees past the hall, out onto the field
+  [1395, 300, 5.5], [1392, 205, 5.5], [1442, 128, 6], [1542, 83, 7],
+  [1560, 0, 10, 'd'], [1470, -150, 10, 'd'], [1410, -340, 10, 'd'], [1300, -500, 10, 'd'], [1140, -540, 10, 'd'],
+  [1040, -420, 10, 'd'], [1015, -240, 10, 'd'], [975, -80, 10, 'd'], [900, -55, 10, 'd'], [845, -150, 10, 'd'],
+  [830, -320, 10, 'd'], [760, -450, 10, 'd'], [560, -470, 10, 'd'], [330, -405, 10, 'd'], [120, -340, 10, 'd'],
+  [-90, -290, 10, 'd'], [-195, -160, 10, 'd'], [-175, 20, 9, 'd'],
+  // past the playground and through the court gates
+  [-100, 135, 7], [-22, 190, 5], [10, 260, 7], [40, 340, 9], [125, 470, 10], [95, 620, 10], [175, 760, 10], [170, 880, 8],
+  // south-west yard and down the driveway
+  [240, 980, 7], [310, 1080, 6.5], [370, 1170, 6], [395, 1260, 5.5], [440, 1400, 5.5], [490, 1550, 5.5], [514, 1648, 6],
+  // east along Clarkin Rd and back in through the gate
+  [590, 1690, 8], [760, 1632, 9], [1000, 1565, 9], [1250, 1495, 9], [1450, 1440, 9], [1545, 1420, 8],
+];
+
+/** Start/finish line position (site px). */
+export const START_LINE: Px = [1580, 1318];

@@ -1,24 +1,38 @@
 # Track
 
-Route and site facts: `kb/site/track-route.md`, `kb/site/buildings.md`. Data: `src/game/site-data.ts`.
+Route and site facts: `kb/site/track-route.md`, `kb/site/buildings.md`. Data: `src/game/site-data.ts` (site px, see `kb/site/reference-image.md`).
 
 ## Geometry
-* Closed centripetal Catmull-Rom spline through `TRACK_POINTS` (image px → metres at 0.22 m/px), resampled every 1 m.
-* Width: asphalt 10 m, dirt 12 m. Red/white kerbs (0.8 m) on asphalt on the inside of corners sharper than a threshold.
-* Each sample stores position, tangent, distance, width and surface.
+* Closed centripetal Catmull-Rom spline through `TRACK_POINTS` `[x, y, widthM, 'd'?]` (site px), resampled every 1 m. About 950 m a lap.
+* Width is set per control point (3.8 m in the tightest gap between buildings, 10 m on the field) and eased between points.
+* Points flagged `'d'` start a rally (dirt) segment on the field.
+* Each sample stores position, tangent, distance, half-width, dirt flag and the surface under it.
+
+## Look: no tarmac ribbon
+The lap is marked, not paved. The ground keeps its real surface (asphalt yards, concrete paths, lawn, courts, bark, road), and the track is highlighted by:
+* a faint warm tint across the racing width,
+* dashed white spray-chalk lines along both edges,
+* orange traffic cones along both edges (every ~6.5 m, ~3 m in tight corners, ~9 m on the field),
+* on the field only: a worn dirt band with darker wheel ruts, and hay bales on the outside of tight corners.
 
 ## Surfaces
-Lookup order for a point: track ribbon (nearest sample within half-width → its surface) → carpark polygon (asphalt) → grass.
+A coarse surface map (2 cells per metre) is painted from the same polygons as the ground: asphalt (yards, carpark, courts, road), paving (concrete pads and footpaths), dirt (gardens, playground bark, the rally band) and grass. Any grass or dirt within the track's width counts as **turf** (or dirt on the rally stage), so the marked lap is never slow; leaving it is.
 
 ## Checkpoints and progress
 * Progress = index of the nearest sample, searched locally around the previous index (±40 samples) so overlapping parts of the track can't confuse it.
 * 8 checkpoints at equal distance. A lap counts when the start line is crossed forwards with all 8 passed.
 
 ## Solid things
-* Buildings: oriented boxes and octagon (as a box for collision, inscribed).
-* Trees within 14 m of the track centreline: circles r = 1.0 m (trunk).
-* Hay bales on the rally stage outer edges: circles r = 0.9 m, placed every 6 m around the sharpest corners.
+* Buildings: every edge of the OpenStreetMap outline is a wall segment (complexes collide on their outer outline; their roof parts do not collide).
+* Fences: the school boundary (chain-link, 1.6 m), the court enclosure (3 m) and timber fences along the driveway and Clarkin Rd frontages. Gates open automatically wherever the lap crosses a fence.
+* Parked cars (in their OSM bays), the container, climbing frame, tower, cricket nets, spinner, and shade-sail poles (poles that would stand on the lap are left out).
+* Tree trunks within 16 m of the track: circles r = 0.8 m.
+* Hay bales on the field: circles r = 0.85 m.
+* Cones are not solid: hitting one knocks it flying (it lies where it lands until the next race) and costs 6 % of speed.
 * World border: an invisible wall at the map bounds.
 
 ## Dressing
-Start/finish checkered strip and light gantry; painted carpark bays; netball/tennis court markings; cricket wicket; low-poly trees; houses around the school; Clarkin Road with centre line; cones at the carpark hairpin; a few parked cars in the carpark (outside the racing line).
+Start/finish checkered strip and light gantry on the front forecourt; carpark bay lines; four marked courts; playground bark with frame and tower; cricket wicket and oval line; trees hand-placed from the satellite; Clarkin Rd with centre and lane lines and both footpaths. Nothing outside the school rectangle is modelled: it is plain hedge green.
+
+## Checking
+`npm run check-track` reports places where the track's edges touch something solid. `npx tsx scripts/clearance.ts` measures the free space either side of every control point and sample, with a suggested centre.

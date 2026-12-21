@@ -11,6 +11,8 @@
 - [x] Track spline, surfaces, checkpoints
 - [x] Kart physics + collisions
 - [x] World: ground paint, track ribbons, buildings, trees, houses, props
+- [x] Accurate site: OpenStreetMap outlines, real footpaths, school rectangle only, new lap via courts, playground, driveway and Clarkin Rd
+- [x] Marked lap (chalk lines, knock-over cones) instead of tarmac; kart silhouette through walls
 - [x] Follow camera
 
 ## M2 Race
@@ -21,11 +23,13 @@
 
 ## M3 Polish and share
 - [x] Title flyover, Garage, Pause, Results
+- [x] Title shows the whole school; swoop to the kart at race start
 - [x] Share card + share targets
 - [x] Effects: dust, smoke, skid marks, mini-turbo
 - [x] Adaptive quality, perf pass at 1366x768
 
 ## Next
+- [ ] Refine the Clarkin Rd strip (footpaths, berms, crossings) from the owner's reference image
 - [ ] Play-test on a real Acer Chromebook 311 and tune frame rate and handling
 - [ ] Confirm school colours (kb open question Q1)
 - [ ] Play-test handling with the kids; tune grip, drift and the dirt stage

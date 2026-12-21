@@ -8,10 +8,11 @@ interface SurfaceParams { top: number; accel: number; grip: number; drag: number
 
 /** Tuning constants (see kb/tech/kart-physics.md). */
 export const SURFACES: Record<Surface, SurfaceParams> = {
-  [Surface.Asphalt]: { top: 27, accel: 17, grip: 11, drag: 0.25 },
+  [Surface.Asphalt]: { top: 25, accel: 16, grip: 11, drag: 0.25 },
   [Surface.Dirt]: { top: 23, accel: 14, grip: 4.5, drag: 0.35 },
-  [Surface.Paving]: { top: 17, accel: 12, grip: 9, drag: 0.6 },
+  [Surface.Paving]: { top: 24, accel: 15.5, grip: 10, drag: 0.3 },
   [Surface.Grass]: { top: 12, accel: 8, grip: 6, drag: 1.1 },
+  [Surface.Turf]: { top: 21, accel: 13, grip: 7.5, drag: 0.45 },
 };
 
 const TUNE = {

@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-21
+* **Update**: Rebuilt the site from OpenStreetMap outlines and a registered satellite mosaic in a new site px frame ([reference](site/reference-image.md), [buildings](site/buildings.md)). New 950 m lap over the courts, past the playground, down the driveway and along Clarkin Rd ([route](site/track-route.md)). Added [ADR-006](decisions/adr-006-osm-outlines-school-only.md). Updated the camera and rendering notes ([rendering](tech/threejs-rendering.md), [physics](tech/kart-physics.md)).
 * **Update**: Added the `?overview` whole-map view for checking alignment against the [reference image](site/reference-image.md).
 * **Update**: Track built and validated (638 m lap, autopilot lap ≈ 32 s). Buildings nudged for clearance as recorded in [Buildings and landmarks](site/buildings.md); `npm run check-track` reports no blocked spots.
 * **Initialization**: Created the knowledge base, the site survey from the satellite reference, platform notes and ADR-001 to ADR-005.

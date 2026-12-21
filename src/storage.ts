@@ -1,6 +1,7 @@
-/** Versioned localStorage. Bump VERSION when physics or the track change. */
-const VERSION = 'v1';
-const key = (k: string) => `schoolkart.${VERSION}.${k}`;
+/** Versioned localStorage. Bump TRACK_VERSION when physics or the track change (bests and ghosts reset; the profile is kept). */
+const PROFILE_VERSION = 'v1';
+const TRACK_VERSION = 'v2';
+const key = (k: string) => `schoolkart.${k === 'profile' ? PROFILE_VERSION : TRACK_VERSION}.${k}`;
 
 export interface Profile { nickname: string; kart: string; ghost: boolean; muted: boolean; seenHelp: boolean }
 export interface Best { totalTicks: number; lapTicks: number[]; bestLapTicks: number; races: number; date: string }

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Track, Surface } from './game/track';
 import { Colliders } from './game/collision';
 import { buildWorld } from './game/world';
+import { buildFences } from './game/fences';
+import { Cones } from './game/cones';
 import { DT, Kart, type Controls } from './game/physics';
 import { makeKart, kartById, type KartView } from './game/kart-model';
 import { Particles, SkidMarks } from './game/effects';
@@ -31,9 +33,13 @@ renderer.setSize(innerWidth, innerHeight);
 const quality = new AdaptiveQuality(renderer);
 
 const track = new Track();
-const world = buildWorld(track);
-const colliders = new Colliders(track, world.extraColliders);
+track.initSurfaces();
+const fences = buildFences(track);
+const world = buildWorld(track, fences);
+const colliders = new Colliders(track, fences, world.extraColliders);
 const scene = world.scene;
+const cones = new Cones(track, colliders);
+scene.add(cones.mesh);
 const rig = new CameraRig(innerWidth / innerHeight);
 const particles = new Particles();
 const skids = new SkidMarks();
@@ -133,7 +139,8 @@ function startRace() {
   const p = gridPose();
   kart.place(p.x, p.z, p.heading);
   rig.snap(p.x, p.z);
-  particles.clear(); skids.clear();
+  if (mode === 'menu') rig.startIntro();
+  particles.clear(); skids.clear(); cones.reset();
   setLamps(0);
   const best = store.best();
   const ghost = profile.ghost ? store.ghost() : null;
@@ -256,7 +263,7 @@ function wheelWorld(lx: number, lz: number, out: { x: number; z: number }) {
 
 function effects(dt: number) {
   const sp = kart.speed;
-  const onDirt = kart.surface === Surface.Dirt, onGrass = kart.surface === Surface.Grass;
+  const onDirt = kart.surface === Surface.Dirt, onGrass = kart.surface === Surface.Grass || kart.surface === Surface.Turf;
   const sliding = kart.drifting || kart.slip > 0.45;
   for (const side of [0, 1] as const) {
     const w = wheelWorld(-0.95, side ? 1.0 : -1.0, tmpV);
@@ -294,19 +301,27 @@ function simStep() {
   race.step(input.throttleHeld || (autopilot && race.tick > GO_TICK - 20));
   kart.step(ctl, track, colliders);
   if (kart.hitSpeed > 3) { sfx.bump(kart.hitSpeed); rig.bump(kart.hitSpeed); }
+  const coneHits = cones.collide(kart);
+  if (coneHits) {
+    const k = Math.pow(0.94, coneHits);
+    kart.vx *= k; kart.vz *= k;
+    sfx.bump(3 + coneHits);
+    for (let i = 0; i < 6; i++) particles.emit(kart.x, 0.5, kart.z, (Math.random() - 0.5) * 5, 2 + Math.random() * 2, (Math.random() - 0.5) * 5, 0xff7a1a, 0.6, 0.4, 2);
+  }
 }
 
 /** Dev/test autopilot: chase a point ahead on the centreline. */
 function autoDrive(c: Controls) {
   if (!race) return;
   const m = track.count;
-  const look = Math.round(6 + kart.speed * 0.45);
+  const look = Math.round(4 + kart.speed * 0.3);
   const t = track.samples[(race.progressIdx + look) % m];
   const want = Math.atan2(t.z - kart.z, t.x - kart.x);
   let d = want - kart.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
   c.steer = Math.max(-1, Math.min(1, d * 2.2));
   const k = Math.abs(track.samples[(race.progressIdx + look + 6) % m].curv);
-  const target = k > 1 / 15 ? 13 : k > 1 / 30 ? 18 : 30;
+  const narrow = track.samples[(race.progressIdx + look) % m].halfWidth < 2.6;
+  const target = Math.min(k > 1 / 12 ? 10 : k > 1 / 20 ? 13 : k > 1 / 35 ? 18 : 30, narrow ? 15 : 30);
   c.throttle = kart.speed < target ? 1 : 0;
   c.brake = kart.speed > target + 3 ? 1 : 0;
   c.drift = false;
@@ -353,7 +368,9 @@ function frame(now: number) {
     if (race.phase === 'finished' && finishAt && !frameCopy && now - finishAt > 900) captureFrame = true;
     if (race.phase === 'finished' && finishAt && now - finishAt > 1800) { finishAt = 0; sfx.engine(false, 0, 0, 0, false); showResults(); }
   } else if (mode === 'menu') {
-    rig.flyover(time);
+    // zoomed-out view of the whole school, framed beside the title panel
+    const panel = document.querySelector<HTMLElement>('.screen.scrim-left .title');
+    rig.overview(time, panel ? Math.min(innerWidth * 0.55, panel.getBoundingClientRect().right) : 0, innerWidth);
     poseKartView(kartView, kart.x, kart.z, kart.heading);
   }
 
@@ -364,6 +381,7 @@ function frame(now: number) {
   kartView.wheels.forEach(w => (w.rotation.z -= (kart.forwardSpeed * dt) / 0.42));
 
   if (mode === 'race') effects(dt); else particles.update(dt);
+  cones.update(dt);
 
   renderer.render(scene, overviewCam ?? rig.camera);
   if (captureFrame) {
@@ -379,7 +397,7 @@ requestAnimationFrame(frame);
 
 // Expose for debugging in dev
 if (import.meta.env.DEV || params.has('test')) Object.assign(window, {
-  kart, track, race: () => race, renderer, scene, rig, startRace,
+  kart, track, race: () => race, renderer, scene, rig, startRace, cones,
   setAutopilot: (on: boolean) => (autopilot = on),
   /** run the simulation synchronously for n seconds (tests: hidden tabs throttle rAF) */
   frame: (n = 1) => { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },

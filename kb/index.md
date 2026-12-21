@@ -14,9 +14,9 @@ license: MIT
 # Site
 
 * [Fairfield Intermediate site](site/fairfield-intermediate.md) - The real school the track is set in, and how we use its identity.
-* [Reference image and map coordinates](site/reference-image.md) - How the satellite reference maps to game world metres.
-* [Buildings and landmarks](site/buildings.md) - Each building and landmark, measured from the reference image.
-* [Track route](site/track-route.md) - The lap, sector by sector, from the front carpark and back.
+* [Reference imagery and map coordinates](site/reference-image.md) - Site px, how the satellite screenshots and OpenStreetMap were registered, and imagery rules.
+* [Buildings and landmarks](site/buildings.md) - Where outlines, footpaths and landmarks come from (OpenStreetMap plus hand tracing).
+* [Track route](site/track-route.md) - The lap, sector by sector: carpark, school, field, courts, driveway, Clarkin Rd.
 
 # Platform
 
@@ -42,3 +42,4 @@ license: MIT
 * [ADR-003 Fixed top-down camera](decisions/adr-003-fixed-camera.md) - Camera does not rotate with the kart.
 * [ADR-004 Share card rendered on a 2D canvas](decisions/adr-004-share-card.md) - How the "screenshot" for sharing is made.
 * [ADR-005 Keyboard and gamepad only](decisions/adr-005-controls.md) - Input scope for v1.
+* [ADR-006 OpenStreetMap outlines, school rectangle only, marked track](decisions/adr-006-osm-outlines-school-only.md) - Accuracy, what is shown, and how the lap is marked.

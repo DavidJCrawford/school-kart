@@ -1,8 +1,12 @@
 import type { Px } from './site-data';
 
-/** Metres per reference-image pixel (scale bar: 20 m ≈ 90 px). */
-export const M_PER_PX = 0.22;
-export const ORIGIN_PX = { x: 1000, y: 500 } as const;
+/**
+ * Site pixels → world metres. Site pixels are the grid of the zoomed satellite
+ * reference (registered to OpenStreetMap: 9.25 px per metre, north up). World
+ * x = east, z = south, origin at lat -37.7625, lon 175.2837.
+ */
+export const M_PER_PX = 0.108125;
+export const ORIGIN_PX = { x: 828.98, y: 224.6 } as const;
 
 export const pxToX = (px: number) => (px - ORIGIN_PX.x) * M_PER_PX;
 export const pxToZ = (py: number) => (py - ORIGIN_PX.y) * M_PER_PX;
@@ -12,12 +16,15 @@ export const zToPy = (z: number) => z / M_PER_PX + ORIGIN_PX.y;
 export interface V2 { x: number; z: number }
 export const pxToWorld = (p: Px): V2 => ({ x: pxToX(p[0]), z: pxToZ(p[1]) });
 
-/** World bounds of the reference image. */
+/** The mapped frame in site px (covers the school, the driveway and Clarkin Rd). */
+export const SITE = { minX: -450, maxX: 2150, minY: -1000, maxY: 1880 } as const;
+
+/** World bounds of the mapped frame. */
 export const WORLD = {
-  minX: pxToX(0),
-  maxX: pxToX(1920),
-  minZ: pxToZ(0),
-  maxZ: pxToZ(1080),
+  minX: pxToX(SITE.minX),
+  maxX: pxToX(SITE.maxX),
+  minZ: pxToZ(SITE.minY),
+  maxZ: pxToZ(SITE.maxY),
 } as const;
 
 export function pointInPoly(x: number, z: number, poly: V2[]): boolean {
@@ -27,4 +34,26 @@ export function pointInPoly(x: number, z: number, poly: V2[]): boolean {
     if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
   }
   return inside;
+}
+
+export function pointInPolyPx(x: number, y: number, poly: readonly Px[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+/** Distance from a point to a polyline. */
+export function distToPolyline(p: V2, pts: V2[], closed = false) {
+  let best = Infinity;
+  const n = closed ? pts.length : pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t)));
+  }
+  return best;
 }

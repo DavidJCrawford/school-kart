@@ -1,28 +1,30 @@
 ---
 type: Reference
-title: Reference image and map coordinates
-description: How the satellite reference image maps to game-world metres, and how it may (and may not) be used.
+title: Reference imagery and map coordinates
+description: The site px coordinate system, how the owner's satellite screenshots and OpenStreetMap were registered to it, and how imagery may (and may not) be used.
 tags: [site, coordinates, imagery]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T02:00:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T09:00:00Z" }
 sources:
-  - id: owner-screenshot
-    resource: "Google Maps satellite screenshot supplied by the project owner, 1920x1080, 2026-12-21"
+  - id: owner-screenshots
+    resource: "Google Maps satellite screenshots and OSM cycle-map screenshots supplied by the project owner, 2026-12-21"
+  - id: osm
+    resource: "OpenStreetMap data, ODbL"
 ---
 
-# The image
+# The images
 
-The owner supplied a 1920x1080 Google Maps satellite screenshot of the campus[^owner-screenshot]. A copy is kept locally at `reference/satellite-reference.webp`, which is **git-ignored**: the imagery is copyright Google/Airbus/Maxar and must not be published in this repo (see [ADR-002](../decisions/adr-002-no-satellite-imagery.md)).
+The owner supplied satellite screenshots of the whole campus, a close-up of the school, the playground and the driveway, plus OSM cycle-map views[^owner-screenshots]. Copies live in `reference/`, which is **git-ignored**: the imagery is copyright Google and its providers and must not be published (see [ADR-002](../decisions/adr-002-no-satellite-imagery.md)).
 
-# Scale
+# Site px
 
-* The map's scale bar shows 20 m at roughly 90 px, so **1 px ≈ 0.22 m**.
-* Sanity check: the hard-court block measures about 175 x 260 px, or 38 x 57 m, which matches two tennis courts side by side.
-* The whole image covers about 422 x 238 m.
+* The coordinate system is the pixels of the close-up satellite image (`reference/school-zoom.webp`), north up: **1 site px = 0.108 m** (9.25 px per metre).
+* The other screenshots were registered to it with SIFT features and a RANSAC similarity fit, and stitched into `reference/site-mosaic.webp`, which covers the game frame (site px x -450..2150, y -1000..1880, about 281 x 311 m).
+* OpenStreetMap nodes[^osm] are converted from a local metre grid (origin -37.7625, 175.2837) by `x = 0.108125 u - 89.634`, `z = 0.108125 v - 24.285` (metres from site px), fitted with about 1 m residual.
 
 # World coordinates
 
-* Game units are metres. The world is a flat XZ plane, Y is up.
-* `worldX = (px - 1000) * 0.22`, `worldZ = (py - 500) * 0.22`. North in the image is -Z in the world.
-* All site data is authored in **image pixels** in `src/game/site-data.ts` and converted at load time, so the reference image can be laid under a debug view (`?map` or `?overview` in development, using the local copy) to check alignment.
+* Game units are metres on a flat XZ plane, Y up, X east, Z south. `coords.ts` converts site px to metres (`pxToX`, `pxToZ`, `pxToWorld`).
+* In development, `?overview` shows the whole map straight down with a slider that fades the local mosaic over it; `&zoom=x,y,size` (site px) looks closely at one spot. `?map` lays the mosaic on the ground in the normal view. Both need the local, git-ignored copy.
 
-[^owner-screenshot]: Satellite screenshot supplied by the project owner.
+[^owner-screenshots]: Screenshots supplied by the project owner.
+[^osm]: © OpenStreetMap contributors, ODbL.

@@ -1,12 +1,15 @@
 import {
-  BUILDINGS, CARPARK_POLY, COURTS, FIELD_POLY, MAP_PX, OVAL, PARKED_CARS, PAVING_POLYS, ROADS, TREES, WICKET, type Px,
+  ASPHALT_POLYS, BAYS, BUILDINGS, CLARKIN_ROAD, CONCRETE_POLYS, COURTS, COURTYARD_GARDEN, FIELD_POLY, GARDEN_POLYS, LAWN_POLYS,
+  OVAL, PARKED_CARS, PATHS, PLAYGROUND_POLY, PROPS, SHADE_SAILS, TREES, VISIBLE_POLYS, WICKET, type Px,
 } from './site-data';
-import { M_PER_PX } from './coords';
+import { M_PER_PX, SITE, xToPx, zToPy } from './coords';
 import type { Track } from './track';
-import { xToPx, zToPy } from './coords';
 
-export const GROUND_TEX = { w: 2048, h: 1152 } as const;
-const S = GROUND_TEX.w / MAP_PX.w;
+/** Ground texture size; covers the SITE frame. */
+export const GROUND_TEX = { w: 2048, h: Math.round((2048 * (SITE.maxY - SITE.minY)) / (SITE.maxX - SITE.minX)) } as const;
+const S = GROUND_TEX.w / (SITE.maxX - SITE.minX);
+/** px per metre in site space */
+const PPM = 1 / M_PER_PX;
 
 /** Seeded PRNG so the world looks the same every load. */
 export function rng(seed: number) {
@@ -20,31 +23,68 @@ export function rng(seed: number) {
   };
 }
 
-function poly(ctx: CanvasRenderingContext2D, pts: readonly Px[]) {
+type Ctx = CanvasRenderingContext2D;
+
+function poly(ctx: Ctx, pts: readonly Px[]) {
   ctx.beginPath();
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S)));
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
-
-function rotRect(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, rotDeg: number) {
-  ctx.save();
-  ctx.translate(cx * S, cy * S);
-  ctx.rotate((rotDeg * Math.PI) / 180);
+function line(ctx: Ctx, pts: readonly Px[]) {
   ctx.beginPath();
-  ctx.rect((-w / 2) * S, (-h / 2) * S, w * S, h * S);
-  ctx.restore();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+}
+/** offset a polyline sideways by d px (positive = right of travel, y down) */
+function offsetLine(pts: readonly Px[], d: number): Px[] {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [p[0] - (dy / l) * d, p[1] + (dx / l) * d] as Px;
+  });
 }
 
-function blotches(ctx: CanvasRenderingContext2D, rand: () => number, n: number, colors: string[], rMin: number, rMax: number, alpha: number) {
+/** Scatter soft blotches over whatever is currently clipped. */
+function blotches(ctx: Ctx, rand: () => number, n: number, colors: string[], rMin: number, rMax: number, alpha: number) {
   ctx.save();
   ctx.globalAlpha = alpha;
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
     ctx.beginPath();
-    ctx.arc(rand() * GROUND_TEX.w, rand() * GROUND_TEX.h, rMin + rand() * (rMax - rMin), 0, Math.PI * 2);
+    ctx.arc(SITE.minX + rand() * (SITE.maxX - SITE.minX), SITE.minY + rand() * (SITE.maxY - SITE.minY), rMin + rand() * (rMax - rMin), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
+}
+function speckle(ctx: Ctx, rand: () => number, n: number, colors: string[], size: number) {
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
+    ctx.fillRect(SITE.minX + rand() * (SITE.maxX - SITE.minX), SITE.minY + rand() * (SITE.maxY - SITE.minY), size * (0.5 + rand()), size * (0.5 + rand()));
+  }
+}
+function clipTo(ctx: Ctx, polys: readonly (readonly Px[])[]) {
+  ctx.beginPath();
+  for (const p of polys) p.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.clip();
+}
+
+/** Track centreline split into runs, in site px. */
+function trackRuns(track: Track, filter: (i: number) => boolean) {
+  const runs: { pts: Px[]; w: number[] }[] = [];
+  let cur: { pts: Px[]; w: number[] } | null = null;
+  const m = track.count;
+  // start at a sample that fails the filter so runs do not split at the seam
+  let start = 0;
+  for (let i = 0; i < m; i++) if (!filter(i)) { start = i; break; }
+  for (let k = 0; k <= m; k++) {
+    const i = (start + k) % m;
+    const s = track.samples[i];
+    if (filter(i)) {
+      if (!cur) runs.push((cur = { pts: [], w: [] }));
+      cur.pts.push([xToPx(s.x), zToPy(s.z)]);
+      cur.w.push(s.halfWidth * PPM);
+    } else cur = null;
+  }
+  return runs;
 }
 
 /** Paints the stylised ground (no imagery, see ADR-002). */
@@ -52,154 +92,234 @@ export function paintGround(track: Track): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = GROUND_TEX.w; c.height = GROUND_TEX.h;
   const ctx = c.getContext('2d')!;
+  ctx.setTransform(S, 0, 0, S, -SITE.minX * S, -SITE.minY * S);
   const rand = rng(7);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
-  // Lawn
-  ctx.fillStyle = '#78b553';
-  ctx.fillRect(0, 0, c.width, c.height);
-  blotches(ctx, rand, 900, ['#6aa84a', '#86c25e', '#73b04f', '#8fc768'], 6, 28, 0.35);
+  // Outside the school: plain hedge green, deliberately quiet
+  ctx.fillStyle = '#557f41';
+  ctx.fillRect(SITE.minX, SITE.minY, SITE.maxX - SITE.minX, SITE.maxY - SITE.minY);
+  blotches(ctx, rand, 500, ['#4c7639', '#5d8a47', '#4f7a3d'], 20, 70, 0.5);
 
-  // Field (dry grass), mown stripes
+  ctx.save();
+  clipTo(ctx, VISIBLE_POLYS);
+  // School lawn
+  ctx.fillStyle = '#79b354';
+  ctx.fillRect(SITE.minX, SITE.minY, SITE.maxX - SITE.minX, SITE.maxY - SITE.minY);
+  blotches(ctx, rand, 1400, ['#6ca84b', '#85c05e', '#72ad50', '#8cc466'], 8, 34, 0.32);
+
+  // Field: dry summer grass with mown stripes
   ctx.save();
   poly(ctx, FIELD_POLY);
-  ctx.fillStyle = '#b8b46a';
+  ctx.fillStyle = '#bdb26c';
   ctx.fill();
   ctx.clip();
-  for (let i = -20; i < 60; i++) {
+  ctx.save();
+  ctx.rotate(-0.27);
+  for (let i = -60; i < 60; i++) {
     ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.035)';
-    ctx.save();
-    ctx.translate(600 * S, 0);
-    ctx.rotate(-0.06);
-    ctx.fillRect(i * 28 * S, -200, 28 * S, 2000);
+    ctx.fillRect(i * 60, -3000, 60, 6000);
+  }
+  ctx.restore();
+  blotches(ctx, rand, 700, ['#aaa35c', '#c7bd7a', '#98a058', '#d0c48a', '#8f9d55'], 10, 40, 0.42);
+  ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(OVAL.cx, OVAL.cy, OVAL.rx, OVAL.ry, -0.12, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(WICKET.cx, WICKET.cy);
+  ctx.rotate((WICKET.rot * Math.PI) / 180);
+  ctx.fillStyle = '#8fb062';
+  ctx.fillRect(-WICKET.w / 2, -WICKET.h / 2, WICKET.w, WICKET.h);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  for (const y of [-WICKET.h / 2 + 14, WICKET.h / 2 - 14]) ctx.fillRect(-WICKET.w / 2 - 6, y, WICKET.w + 12, 2.5);
+  ctx.restore();
+  ctx.restore();
+
+  // Greener lawn strips
+  for (const p of LAWN_POLYS) { poly(ctx, p); ctx.fillStyle = 'rgba(110,170,80,0.55)'; ctx.fill(); }
+
+  // Clarkin Rd: berms, footpaths, road
+  ctx.strokeStyle = '#d8d3c8';
+  for (const fp of [CLARKIN_ROAD.footpathNorth, CLARKIN_ROAD.footpathSouth]) { line(ctx, fp); ctx.lineWidth = 16; ctx.stroke(); }
+  line(ctx, CLARKIN_ROAD.centre);
+  ctx.strokeStyle = '#c9c4b8'; ctx.lineWidth = CLARKIN_ROAD.halfWidth * 2 + 6; ctx.stroke(); // kerb
+  ctx.strokeStyle = '#4b4f57'; ctx.lineWidth = CLARKIN_ROAD.halfWidth * 2; ctx.stroke();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(245,243,236,0.9)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([28, 22]);
+  line(ctx, CLARKIN_ROAD.centre); ctx.stroke();
+  ctx.setLineDash([]);
+  for (const d of [-CLARKIN_ROAD.halfWidth + 22, CLARKIN_ROAD.halfWidth - 22]) { line(ctx, offsetLine(CLARKIN_ROAD.centre, d)); ctx.stroke(); }
+  ctx.restore();
+
+  // Asphalt yards
+  ctx.fillStyle = '#5f636a';
+  for (const p of ASPHALT_POLYS) { poly(ctx, p); ctx.fill(); }
+  ctx.save();
+  clipTo(ctx, ASPHALT_POLYS);
+  speckle(ctx, rng(31), 26000, ['rgba(255,255,255,0.06)', 'rgba(0,0,0,0.08)', 'rgba(120,110,95,0.10)'], 2.5);
+  blotches(ctx, rng(32), 220, ['#585c63', '#676a70', '#5a5751'], 12, 46, 0.4);
+  ctx.restore();
+  // carpark bays
+  ctx.strokeStyle = 'rgba(250,250,245,0.85)';
+  ctx.lineWidth = 1.3;
+  for (const b of BAYS) { poly(ctx, b); ctx.stroke(); }
+
+  // Concrete pads and footpaths
+  ctx.fillStyle = '#cdc8bc';
+  for (const p of CONCRETE_POLYS) { poly(ctx, p); ctx.fill(); }
+  ctx.strokeStyle = '#cdc8bc';
+  for (const p of PATHS) { line(ctx, p.pts); ctx.lineWidth = p.w; ctx.stroke(); }
+
+  // Garden beds
+  for (const p of GARDEN_POLYS) {
+    poly(ctx, p); ctx.fillStyle = '#8e6c49'; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(95,140,60,0.55)'; ctx.lineWidth = 5;
+    for (let y = -2000; y < 2000; y += 16) { ctx.beginPath(); ctx.moveTo(-500, y); ctx.lineTo(2500, y); ctx.stroke(); }
     ctx.restore();
   }
-  blotches(ctx, rand, 260, ['#a9a35c', '#c4bd78', '#9fa45a', '#cfc489'], 6, 26, 0.45);
-  // cricket oval boundary + wicket
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(OVAL.cx * S, OVAL.cy * S, OVAL.r * S, OVAL.r * 0.82 * S, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  rotRect(ctx, WICKET.cx, WICKET.cy, WICKET.w, WICKET.h, WICKET.rot);
-  ctx.fillStyle = '#d8c79a';
-  ctx.fill();
-  ctx.restore();
+  // Courtyard garden with crossing paths
+  poly(ctx, COURTYARD_GARDEN); ctx.fillStyle = '#6aa24d'; ctx.fill();
+  ctx.strokeStyle = '#cdc8bc'; ctx.lineWidth = 8;
+  const g = COURTYARD_GARDEN;
+  ctx.beginPath(); ctx.moveTo(g[0][0], g[0][1]); ctx.lineTo(g[2][0], g[2][1]); ctx.moveTo(g[1][0], g[1][1]); ctx.lineTo(g[3][0], g[3][1]); ctx.stroke();
 
-  // Roads
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const r of ROADS) {
-    ctx.beginPath();
-    r.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S)));
-    ctx.strokeStyle = '#d9d6cf';
-    ctx.lineWidth = (r.width + 10) * S; // footpath
-    ctx.stroke();
-    ctx.strokeStyle = '#5d636c';
-    ctx.lineWidth = r.width * S;
-    ctx.stroke();
-    if (r.centreLine) {
-      ctx.setLineDash([14 * S, 12 * S]);
-      ctx.strokeStyle = '#f3f1ea';
-      ctx.lineWidth = 2 * S;
-      ctx.stroke();
-      ctx.setLineDash([]);
+  // Courts: fenced block of four, tennis lines in white, netball in yellow
+  {
+    const [a, b, , d] = COURTS;
+    const ux = [(b[0] - a[0]), (b[1] - a[1])], vx = [(d[0] - a[0]), (d[1] - a[1])];
+    const W = Math.hypot(ux[0], ux[1]), H = Math.hypot(vx[0], vx[1]);
+    ctx.save();
+    ctx.transform(ux[0] / W, ux[1] / W, vx[0] / H, vx[1] / H, a[0], a[1]);
+    ctx.fillStyle = '#6f9e84';
+    ctx.fillRect(0, 0, W, H);
+    const m = 10, ch = (H - m * 2) / 4;
+    for (let k = 0; k < 4; k++) {
+      const y0 = m + k * ch;
+      ctx.fillStyle = k % 2 ? '#3f7fa8' : '#4a86ad';
+      ctx.fillRect(m + 6, y0 + 4, W - m * 2 - 12, ch - 8);
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(m + 6, y0 + 4, W - m * 2 - 12, ch - 8);
+      ctx.beginPath(); ctx.moveTo(m + 6, y0 + ch / 2); ctx.lineTo(W - m - 6, y0 + ch / 2); ctx.stroke(); // net
+      ctx.beginPath(); ctx.moveTo(W / 2, y0 + ch * 0.2); ctx.lineTo(W / 2, y0 + ch * 0.8); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,214,90,0.8)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(W / 2, y0 + ch / 2, 9, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Playground: bark
+  poly(ctx, PLAYGROUND_POLY);
+  ctx.fillStyle = '#a5784e'; ctx.fill();
+  ctx.save(); ctx.clip(); speckle(ctx, rng(41), 9000, ['rgba(70,40,20,0.35)', 'rgba(230,190,140,0.35)'], 2.4); ctx.restore();
+
+  // Track: rally dirt on the field
+  const m = track.count;
+  const isDirt = (i: number) => track.samples[i].dirt;
+  for (const run of trackRuns(track, i => isDirt(i) || isDirt((i + 3) % m) || isDirt((i - 3 + m) % m))) {
+    const w = run.w.reduce((a, b) => a + b, 0) / run.w.length;
+    line(ctx, run.pts);
+    ctx.strokeStyle = 'rgba(150,108,66,0.55)'; ctx.lineWidth = w * 2 + 14; ctx.stroke();
+    ctx.strokeStyle = '#9d7246'; ctx.lineWidth = w * 2 - 4; ctx.stroke();
+    for (const off of [-w * 0.42, w * 0.42]) {
+      line(ctx, offsetLine(run.pts, off));
+      ctx.strokeStyle = 'rgba(96,66,38,0.55)'; ctx.lineWidth = w * 0.32; ctx.stroke();
     }
   }
-
-  // Paved school grounds
-  for (const p of PAVING_POLYS) {
-    poly(ctx, p);
-    ctx.fillStyle = '#c9c4b6';
-    ctx.fill();
+  // Track: a soft highlight on hard ground and grass, with chalk edge lines
+  for (const run of trackRuns(track, i => !isDirt(i))) {
+    const w = run.w.reduce((a, b) => a + b, 0) / run.w.length;
+    line(ctx, run.pts);
+    ctx.strokeStyle = 'rgba(255,236,190,0.10)'; ctx.lineWidth = w * 2; ctx.stroke();
   }
-  // little lawns inside the paving to break it up
-  ctx.save();
-  for (const p of PAVING_POLYS) { poly(ctx, p); ctx.clip(); }
-  blotches(ctx, rng(11), 26, ['#7fba57', '#86c25e'], 14, 34, 0.9);
-  blotches(ctx, rng(12), 300, ['#b9b4a6', '#d6d1c4'], 3, 10, 0.4);
-  ctx.restore();
-
-  // Courts
-  ctx.save();
-  ctx.translate(COURTS.cx * S, COURTS.cy * S);
-  ctx.rotate((COURTS.rot * Math.PI) / 180);
-  const cw = COURTS.w * S, ch = COURTS.h * S;
-  ctx.fillStyle = '#4f8f73';
-  ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    const w = cw / 2 - 10, h = ch / 2 - 10;
-    const x = -cw / 2 + 5 + i * (cw / 2), y = -ch / 2 + 5 + j * (ch / 2);
-    ctx.fillStyle = '#3f7fa8';
-    ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
-    ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
-    ctx.beginPath(); ctx.moveTo(x + 6, y + h / 2); ctx.lineTo(x + w - 6, y + h / 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + w / 2, y + 6 + h * 0.18); ctx.lineTo(x + w / 2, y + h - 6 - h * 0.18); ctx.stroke();
+  for (const run of trackRuns(track, () => true)) {
+    for (const side of [-1, 1]) {
+      const pts = run.pts.map((p, k) => {
+        const a = run.pts[Math.max(0, k - 1)], b = run.pts[Math.min(run.pts.length - 1, k + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+        const d = side * (run.w[k] - 3);
+        return [p[0] - (dy / l) * d, p[1] + (dx / l) * d] as Px;
+      });
+      ctx.save();
+      ctx.setLineDash([20, 9]);
+      line(ctx, pts);
+      ctx.strokeStyle = 'rgba(255,255,255,0.82)'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.restore();
+    }
   }
-  ctx.strokeStyle = 'rgba(40,50,60,0.6)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-cw / 2, -ch / 2, cw, ch);
-  ctx.restore();
-
-  // Carpark
-  poly(ctx, CARPARK_POLY);
-  ctx.fillStyle = '#5f646c';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-  ctx.lineWidth = 1.5;
-  for (let x = 1300; x <= 1468; x += 24) {
-    ctx.beginPath(); ctx.moveTo(x * S, 880 * S); ctx.lineTo(x * S, 903 * S); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x * S, 800 * S); ctx.lineTo(x * S, 822 * S); ctx.stroke();
-  }
-
-  // Track shoulders (blend the ribbons into the ground)
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const strokeTrack = (filter: (i: number) => boolean, color: string, extra: number) => {
-    ctx.strokeStyle = color;
-    let open = false;
-    track.samples.forEach((s, i) => {
-      const on = filter(i);
-      if (on && !open) { ctx.beginPath(); ctx.moveTo(xToPx(s.x) * S, zToPy(s.z) * S); ctx.lineWidth = ((s.halfWidth * 2 + extra) / M_PER_PX) * S; open = true; }
-      else if (on) ctx.lineTo(xToPx(s.x) * S, zToPy(s.z) * S);
-      else if (open) { ctx.stroke(); open = false; }
-    });
-    if (open) { const s = track.samples[0]; ctx.lineTo(xToPx(s.x) * S, zToPy(s.z) * S); ctx.stroke(); }
-  };
-  strokeTrack(i => track.samples[i].surface === 1, 'rgba(150,112,70,0.55)', 5);
-  strokeTrack(i => track.samples[i].surface === 0, 'rgba(90,90,90,0.25)', 3);
 
   // Baked shadows. Hamilton is in the southern hemisphere: the sun is to the north,
   // so shadows fall south (down the screen) and a little east.
-  ctx.save();
   ctx.filter = 'blur(3px)';
-  ctx.fillStyle = 'rgba(20,30,45,0.32)';
   for (const b of BUILDINGS) {
-    const off = (b.height * 0.9) / M_PER_PX;
-    if (b.roof === 'octagon') {
-      ctx.beginPath();
-      ctx.arc((b.cx + off * 0.3) * S, (b.cy + off * 0.7) * S, (b.w / 2) * S, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      rotRect(ctx, b.cx + off * 0.3, b.cy + off * 0.7, b.w, b.h, b.rot);
-      ctx.fill();
-    }
-  }
-  ctx.fillStyle = 'rgba(20,40,25,0.30)';
-  for (const [x, y, r] of TREES) {
-    ctx.beginPath();
-    ctx.arc((x + r * 0.5) * S, (y + r * 1.0) * S, r * S, 0, Math.PI * 2);
+    const off = b.height * 0.9 * PPM;
+    ctx.save();
+    ctx.translate(off * 0.3, off * 0.7);
+    poly(ctx, b.poly);
+    ctx.fillStyle = 'rgba(20,30,45,0.30)';
     ctx.fill();
+    ctx.restore();
   }
-  ctx.fillStyle = 'rgba(20,30,45,0.28)';
-  for (const [x, y, rot] of PARKED_CARS) {
-    rotRect(ctx, x + 2, y + 3, 9, 20, rot - 90);
-    ctx.fill();
+  ctx.fillStyle = 'rgba(20,40,25,0.28)';
+  for (const [x, y, r] of TREES) { ctx.beginPath(); ctx.arc(x + r * 0.5, y + r, r, 0, Math.PI * 2); ctx.fill(); }
+  for (const [x, y, r] of SHADE_SAILS) { ctx.beginPath(); ctx.arc(x + 10, y + 26, r * 0.95, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,30,45,0.18)'; ctx.fill(); }
+  ctx.fillStyle = 'rgba(20,30,45,0.25)';
+  for (const [, x, y, w, h, rot] of PROPS) {
+    ctx.save(); ctx.translate(x + 6, y + 12); ctx.rotate((rot * Math.PI) / 180); ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
   }
-  ctx.restore();
+  for (const [bi] of PARKED_CARS) {
+    const b = BAYS[bi];
+    ctx.save(); ctx.translate(4, 6); poly(ctx, b); ctx.restore(); ctx.fill();
+  }
+  ctx.filter = 'none';
+  ctx.restore(); // visible clip
 
+  // Boundary line between the school and the outside
+  ctx.strokeStyle = 'rgba(30,50,25,0.35)';
+  ctx.lineWidth = 5;
+  for (const p of VISIBLE_POLYS) { poly(ctx, p); ctx.stroke(); }
   return c;
+}
+
+/** Physics surface codes in the red channel. */
+export const SURF_CODE = { asphalt: 40, dirt: 90, paving: 140, grass: 190, outside: 240 } as const;
+export const SURF_MAP_PPM = 2; // cells per metre
+
+/** A coarse map of what is underfoot, for physics. */
+export function paintSurfaceMap(track: Track): { data: Uint8ClampedArray; w: number; h: number } {
+  const sc = SURF_MAP_PPM * M_PER_PX; // map px per site px
+  const w = Math.ceil((SITE.maxX - SITE.minX) * sc), h = Math.ceil((SITE.maxY - SITE.minY) * sc);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.setTransform(sc, 0, 0, sc, -SITE.minX * sc, -SITE.minY * sc);
+  const fill = (code: number) => `rgb(${code},0,0)`;
+  ctx.fillStyle = fill(SURF_CODE.outside);
+  ctx.fillRect(SITE.minX, SITE.minY, SITE.maxX - SITE.minX, SITE.maxY - SITE.minY);
+  ctx.fillStyle = fill(SURF_CODE.grass);
+  for (const p of VISIBLE_POLYS) { poly(ctx, p); ctx.fill(); }
+  ctx.fillStyle = fill(SURF_CODE.asphalt);
+  line(ctx, CLARKIN_ROAD.centre); ctx.strokeStyle = fill(SURF_CODE.asphalt); ctx.lineWidth = CLARKIN_ROAD.halfWidth * 2; ctx.stroke();
+  for (const p of ASPHALT_POLYS) { poly(ctx, p); ctx.fill(); }
+  poly(ctx, COURTS); ctx.fill();
+  ctx.fillStyle = fill(SURF_CODE.paving);
+  for (const p of CONCRETE_POLYS) { poly(ctx, p); ctx.fill(); }
+  ctx.strokeStyle = fill(SURF_CODE.paving);
+  for (const p of PATHS) { line(ctx, p.pts); ctx.lineWidth = p.w + 6; ctx.stroke(); }
+  for (const fp of [CLARKIN_ROAD.footpathNorth, CLARKIN_ROAD.footpathSouth]) { line(ctx, fp); ctx.lineWidth = 16; ctx.stroke(); }
+  ctx.fillStyle = fill(SURF_CODE.dirt);
+  for (const p of GARDEN_POLYS) { poly(ctx, p); ctx.fill(); }
+  poly(ctx, PLAYGROUND_POLY); ctx.fill();
+  ctx.strokeStyle = fill(SURF_CODE.dirt);
+  for (const run of trackRuns(track, i => track.samples[i].dirt)) {
+    line(ctx, run.pts); ctx.lineWidth = (run.w.reduce((a, b) => a + b, 0) / run.w.length) * 2 + 10; ctx.stroke();
+  }
+  return { data: ctx.getImageData(0, 0, w, h).data, w, h };
 }
 
 /** Tiling grey noise used to add close-up detail to the ground. */
@@ -231,68 +351,6 @@ export function paintDetail(): HTMLCanvasElement {
     img.data[p + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  return c;
-}
-
-export function paintAsphalt(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 256;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#50555e';
-  ctx.fillRect(0, 0, 128, 256);
-  const rand = rng(21);
-  for (let i = 0; i < 1800; i++) {
-    const g = 60 + rand() * 60;
-    ctx.fillStyle = `rgba(${g},${g + 3},${g + 8},0.55)`;
-    ctx.fillRect(rand() * 128, rand() * 256, 1 + rand() * 1.5, 1 + rand() * 1.5);
-  }
-  // racing-line darkening in the middle
-  const grad = ctx.createLinearGradient(0, 0, 128, 0);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.5, 'rgba(0,0,0,0.10)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 256);
-  // edge lines
-  ctx.fillStyle = '#f4f2ec';
-  ctx.fillRect(4, 0, 3, 256);
-  ctx.fillRect(121, 0, 3, 256);
-  return c;
-}
-
-export function paintDirt(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 256;
-  const ctx = c.getContext('2d')!;
-  const rand = rng(33);
-  const grad = ctx.createLinearGradient(0, 0, 128, 0);
-  grad.addColorStop(0, 'rgba(160,118,74,0)');
-  grad.addColorStop(0.12, 'rgba(160,118,74,1)');
-  grad.addColorStop(0.88, 'rgba(160,118,74,1)');
-  grad.addColorStop(1, 'rgba(160,118,74,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 256);
-  ctx.globalCompositeOperation = 'source-atop';
-  for (const u of [40, 88]) {
-    ctx.fillStyle = 'rgba(110,76,44,0.45)';
-    ctx.fillRect(u - 7, 0, 14, 256);
-  }
-  for (let i = 0; i < 900; i++) {
-    const r = rand();
-    ctx.fillStyle = r < 0.5 ? 'rgba(120,86,52,0.6)' : r < 0.8 ? 'rgba(196,160,112,0.6)' : 'rgba(230,220,200,0.7)';
-    ctx.fillRect(rand() * 128, rand() * 256, 1 + rand() * 2, 1 + rand() * 2);
-  }
-  return c;
-}
-
-export function paintKerb(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 16; c.height = 64;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#e23b2e';
-  ctx.fillRect(0, 0, 16, 32);
-  ctx.fillStyle = '#f7f5ef';
-  ctx.fillRect(0, 32, 16, 32);
   return c;
 }
 

@@ -41,7 +41,7 @@ Rules: white text on red/blue/ink; ink text on yellow/green/orange/paper. Never 
 * **Toast/banner**: "Wrong way", "New record!" in yellow with ink text, slide in from top.
 
 ## Screens
-* **Title**: live 3D school flyover behind, ink scrim on the left 45%. Big tilted "School Kart" wordmark, sub-line "Fairfield Intermediate Grand Prix", buttons Race / Garage / How to play, best time chip, fan-made disclaimer in the footer.
+* **Title**: the whole school from high above (live 3D, gently drifting), framed in the space right of the title panel so players learn the layout; ink scrim on the left third fading out by 56%. At race start the camera swoops down to the kart. Big tilted "School Kart" wordmark, sub-line "Fairfield Intermediate Grand Prix", buttons Race / Garage / How to play, best time chip, fan-made disclaimer in the footer.
 * **Garage**: nickname field, 6 kart swatches in a 3x2 grid, ghost toggle, sound toggle, "Let's race" primary.
 * **HUD** (no panels, no decoration): top-left lap counter "Lap 2/3"; top-centre race time; top-right best lap; under the time a delta pill vs ghost at each lap line; bottom-left minimap (canvas 180x180); bottom-right speed bar with turbo charge colour. All HUD text has a 3 px ink text outline (paint-order stroke) to read over any background.
 * **Countdown**: three lamps on the gantry in-world plus giant centred numerals that pop (scale 1.4 → 1, 180 ms).
@@ -58,3 +58,8 @@ Rules: white text on red/blue/ink; ink text on yellow/green/orange/paper. Never 
 * All menus work with keyboard and gamepad, with a visible focus ring.
 * Contrast ≥ 4.5:1 for text.
 * No information by colour alone (delta pill shows + / −).
+
+## World look
+* Only the school rectangle, the driveway and the Clarkin Rd strip are modelled; outside is a quiet hedge green with a dark boundary line.
+* The lap is marked, not paved: faint tint, dashed white chalk edge lines, orange cones (white band) along both edges; a worn dirt band with ruts on the field.
+* The player's kart shows as a pale silhouette of its body colour wherever a roof or tree hides it.

@@ -1,6 +1,6 @@
 # School Kart 🏁
 
-A top-down, toy-scale time-trial racer set in **Fairfield Intermediate School** in Hamilton, New Zealand. Three laps through the classrooms, a rally stage across the field, and back to the front carpark. Race your ghost, then share your time with your friends.
+A top-down, toy-scale time-trial racer set in **Fairfield Intermediate School** in Hamilton, New Zealand. Three laps from the front forecourt through the classrooms, a rally stage across the field, over the courts past the playground, then down the driveway and along Clarkin Rd back to the carpark. Race your ghost, then share your time with your friends.
 
 **Play:** https://davidjcrawford.github.io/school-kart/
 
@@ -29,7 +29,7 @@ npm run check-track  # checks the track has room everywhere
 npm run build
 ```
 
-URL flags: `?debug` (track, checkpoints, colliders), `?stats` (fps, draw calls), `?overview` (whole map from above; in dev, a slider blends in the local satellite reference), `?test` (exposes `startRace`, `setAutopilot`, `ff` on `window`).
+URL flags: `?debug` (track, checkpoints, colliders), `?stats` (fps, draw calls), `?overview` (whole map from above; in dev, a slider blends in the local satellite mosaic, `&zoom=x,y,size` zooms in), `?test` (exposes `startRace`, `setAutopilot`, `ff` on `window`).
 
 ## Docs
 
@@ -41,3 +41,7 @@ Pushes to `main` deploy to GitHub Pages automatically.
 ## Licence
 
 MIT. Fonts: Bricolage Grotesque and Figtree (SIL Open Font License).
+
+## Credits
+
+Building outlines, the school boundary and carpark bays are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, available under the Open Database Licence (ODbL). Footpaths, yards, courts and trees were traced by hand. No map imagery is included in this repository.

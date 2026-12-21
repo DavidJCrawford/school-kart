@@ -43,6 +43,7 @@ Menus: arrows/Tab to move, Enter/Space to choose, Esc to go back. Gamepad: D-pad
 ## Handling
 Arcade model; see `kb/tech/kart-physics.md`. Key feel targets:
 * 0-100% top speed in about 2 s on asphalt.
+* Cones are not solid: hitting one sends it flying and costs a little speed (6 % per cone).
 * Releasing drift after charging gives a mini-turbo (blue 0.7 s → +25% for 0.6 s; orange 1.4 s → +35% for 1.0 s).
 * Walls bounce you off gently; you lose speed, not control.
 * Grass is legal but about half speed, so corner cutting rarely pays.

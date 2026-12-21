@@ -17,6 +17,7 @@ export function startDebug(o: { scene: THREE.Scene; track: Track; colliders: Col
       scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x00ffff })));
     }
     const seg: THREE.Vector3[] = [];
+    for (const g of colliders.segs) seg.push(new THREE.Vector3(g.ax, 8, g.az), new THREE.Vector3(g.bx, 8, g.bz));
     for (const b of colliders.boxes) {
       const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => new THREE.Vector3(b.cx + u * b.hx * b.c - v * b.hz * b.s, 6, b.cz + u * b.hx * b.s + v * b.hz * b.c));
       for (let i = 0; i < 4; i++) seg.push(c[i], c[(i + 1) % 4]);
@@ -25,10 +26,10 @@ export function startDebug(o: { scene: THREE.Scene; track: Track; colliders: Col
       const a0 = (i / 12) * Math.PI * 2, a1 = ((i + 1) / 12) * Math.PI * 2;
       seg.push(new THREE.Vector3(c.x + Math.cos(a0) * c.r, 2, c.z + Math.sin(a0) * c.r), new THREE.Vector3(c.x + Math.cos(a1) * c.r, 2, c.z + Math.sin(a1) * c.r));
     }
-    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: 0xffff00 })));
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: 0xffff00, depthTest: false })));
   }
   if (params.has('map') && import.meta.env.DEV) {
-    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/satellite-reference.webp`, t => {
+    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/site-mosaic.webp`, t => {
       t.colorSpace = THREE.SRGBColorSpace;
       const g = new THREE.PlaneGeometry(WORLD.maxX - WORLD.minX, WORLD.maxZ - WORLD.minZ);
       g.rotateX(-Math.PI / 2);

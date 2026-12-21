@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORLD } from './game/coords';
+import { M_PER_PX, pxToX, pxToZ, WORLD } from './game/coords';
 
 /**
  * ?overview: straight-down orthographic view of the whole map, framed exactly
@@ -7,8 +7,12 @@ import { WORLD } from './game/coords';
  * local satellite reference over the top for comparison (?overview=0.5 sets it).
  */
 export function startOverview(scene: THREE.Scene, params: URLSearchParams) {
-  const cx = (WORLD.minX + WORLD.maxX) / 2, cz = (WORLD.minZ + WORLD.maxZ) / 2;
-  const w = WORLD.maxX - WORLD.minX, h = WORLD.maxZ - WORLD.minZ;
+  const cx0 = (WORLD.minX + WORLD.maxX) / 2, cz0 = (WORLD.minZ + WORLD.maxZ) / 2;
+  const w0 = WORLD.maxX - WORLD.minX, h0 = WORLD.maxZ - WORLD.minZ;
+  // ?zoom=x,y,size (site px): look closely at one spot
+  const zoom = params.get('zoom')?.split(',').map(Number);
+  const cx = zoom ? pxToX(zoom[0]) : cx0, cz = zoom ? pxToZ(zoom[1]) : cz0;
+  const w = zoom ? zoom[2] * M_PER_PX : w0, h = zoom ? zoom[2] * M_PER_PX : h0;
   const camera = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 400);
   camera.position.set(cx, 200, cz);
   camera.up.set(0, 0, -1);
@@ -27,12 +31,12 @@ export function startOverview(scene: THREE.Scene, params: URLSearchParams) {
 
   if (import.meta.env.DEV) {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: Number(params.get('overview')) || 0, depthTest: false, depthWrite: false });
-    const g = new THREE.PlaneGeometry(w, h);
+    const g = new THREE.PlaneGeometry(w0, h0);
     g.rotateX(-Math.PI / 2);
     const plane = new THREE.Mesh(g, mat);
-    plane.position.set(cx, 60, cz);
+    plane.position.set(cx0, 60, cz0);
     plane.renderOrder = 100;
-    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/satellite-reference.webp`, t => {
+    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}reference/site-mosaic.webp`, t => {
       t.colorSpace = THREE.SRGBColorSpace;
       mat.map = t; mat.needsUpdate = true;
       scene.add(plane);
