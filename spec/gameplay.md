@@ -36,7 +36,11 @@ All about 4.5-5 m long, low-poly, one merged mesh each plus four wheels, coloure
 * **Mini Truck**: a slammed 1980s compact pickup (the owner's reference photo). Boxy single cab, long bed with a black tonneau cover, chrome grille and bumpers, square headlights, gold pinstripe, body sitting low over polished chrome deep-dish wheels. No maker badge.
 
 ## Hay bales
-The round bales on the outside of tight field corners are heavy obstacles. Hitting one kills the speed going into it and scrubs off more than half of what is left (a head-on hit at 20 m/s leaves about 1 m/s). The bale itself only shifts a little (up to about half a metre), slides to a stop and wobbles. Bales go back to their spots at the start of each race. Unlike cones, they never fly.
+The round bales on the outside of tight field corners can be pushed anywhere. Each is a heavy body (3x the kart's mass) and hits are a momentum exchange, so they feel heavy:
+* ramming one at 20 m/s leaves the kart at about 2 m/s and sends the bale rolling about 3-5 m;
+* holding the throttle against one shoves it along at a crawl (about 10 m in 4 s);
+* a free bale rolls (turning across its direction of travel), slows at 3 m/s², bounces softly off walls and other bales, and knocks cones over.
+Bales go back to their spots at the start of each race.
 
 ## Dirt handling
 The kart keeps its momentum when it turns, and grip pulls the slide back in line, so low grip means a real slide. On the field's dirt:

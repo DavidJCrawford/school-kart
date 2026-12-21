@@ -341,7 +341,8 @@ function simStep() {
   if (kart.hitSpeed > 3) { sfx.bump(kart.hitSpeed); rig.bump(kart.hitSpeed); }
   bales.update(1 / 120); // in the fixed step so pushes are deterministic
   const baleHit = bales.collide(kart);
-  if (baleHit) {
+  for (const b of bales.movers()) cones.collide(b);
+  if (baleHit > 1.5) {
     sfx.bump(baleHit * 0.8); rig.bump(baleHit * 0.6);
     for (let i = 0; i < 10; i++) particles.emit(kart.x, 0.8, kart.z, (Math.random() - 0.5) * 4, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 4, 0xe8c35a, 0.5, 0.7, 2);
   }

@@ -16,7 +16,7 @@ A 2D (XZ) arcade model stepped at a fixed **120 Hz**:
 4. Steering turns the heading; the rate scales with speed (no turning on the spot) and reverses when reversing.
 5. **Momentum stays in the world frame.** After turning, the velocity is measured again against the new heading, so a turn creates sideways speed. **Grip** removes that sideways speed exponentially, turning it back into forward speed and losing 12 % of what it removes. Low grip = a long, real slide. (Until 2026-12-21 the velocity was rebuilt along the new heading every tick, so nothing ever slid and grip had no effect.)
 6. Holding a drift through a corner charges a **mini-turbo** (blue at 0.7 s, orange at 1.4 s); releasing drift gives a short boost.
-7. Collision: the kart is a circle (r = 1.1 m) against wall segments (buildings, fences), oriented boxes (cars, props) and circles (trees, poles). Hay bales are separate pushable discs (`bales.ts`): the kart takes 90 % of the separation, loses all speed into the bale plus 55 % of the rest on a fresh hit, and the bale gets 25 % of the impact speed (capped at 3 m/s) and slides to a stop at 9 m/s². It is pushed out, the into-wall speed is reflected at 30 %, and slide speed is damped.
+7. Collision: the kart is a circle (r = 1.1 m) against wall segments (buildings, fences), oriented boxes (cars, props) and circles (trees, poles). Hay bales are separate pushable discs (`bales.ts`) with 3x the kart's mass: contacts are separated in inverse proportion to mass and resolved as an impulse with restitution 0.1, so the kart loses about 80 % of its closing speed and the bale takes about 27 %. Free bales slow at 3 m/s² and bounce off walls at 30 %. It is pushed out, the into-wall speed is reflected at 30 %, and slide speed is damped.
 
 # Dirt slides
 

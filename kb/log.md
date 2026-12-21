@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-21
+* **Update**: Hay bales are fully pushable heavy bodies (3x kart mass) that roll across the map; first version only let them budge.
 * **Update**: Hay bales are pushable but heavy. House 237 moved about 2.4 m east: it overlapped the driveway.
 * **Update**: The owner found the F1 scream too high: it is back to the original engine tone. The Tesla whine was lowered about an octave.
 * **Update**: Ghost faded to 20 % with a depth pre-pass (owner found it distracting). Per-vehicle engine voices: high F1 scream with gear shifts, electronic Tesla whine, low distorted truck growl.
