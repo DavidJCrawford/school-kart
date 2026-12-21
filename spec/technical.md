@@ -26,7 +26,8 @@ Vite + TypeScript + three.js, plain DOM/CSS UI, Web Audio. No runtime network ca
 | `game/effects.ts` | Dust/smoke particles, skid marks |
 | `game/race.ts` | Countdown, laps, timing, ghost recording/playback |
 | `game/camera-rig.ts` | Follow camera, title overview of the whole school, race-start swoop |
-| `game/input.ts` | Keyboard + gamepad, unified actions |
+| `game/input.ts` | Keyboard + gamepad + on-screen touch, unified actions |
+| `ui/touch.ts` | Touch-device detection, the d-pad/pedal overlay (pointer events, multi-touch), rotate prompt, full screen + landscape lock |
 | `game/audio.ts` | Synth sounds; one engine voice per vehicle (`setVehicle`) |
 | `game/quality.ts` | Adaptive resolution |
 | `ui/*.ts`, `ui/*.css` | Screens, HUD, minimap, tokens |

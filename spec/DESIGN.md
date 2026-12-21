@@ -57,6 +57,8 @@ Rules: white text on red/blue/ink; ink text on yellow/green/orange/paper. Never 
 
 ## Accessibility
 * All menus work with keyboard and gamepad, with a visible focus ring.
+* **Touch layout (phones/tablets only, `html.touch`)**: translucent round d-pad bottom-left (four paper keys with ink outline, lit yellow when held); bottom-right a big green Gas disc with smaller yellow Drift and red Brake discs; "Back on track" and pause pills top-right under the best lap. The minimap is hidden and the speed bar moves to bottom-centre. Respects safe-area insets. Key hints (⌫, Enter) are hidden.
+* **Short landscape screens (height ≤ 500 px, i.e. phones)**: compact title (54 px wordmark, no footer note), picker cards in a row with short thumbnails and no blurb, scrollable panels, smaller HUD. The Chromebook (768 px tall) never hits this rule.
 * Contrast ≥ 4.5:1 for text.
 * No information by colour alone (delta pill shows + / −).
 

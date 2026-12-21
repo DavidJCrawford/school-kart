@@ -30,6 +30,7 @@
 - [x] Restart and Quit buttons in the HUD
 - [x] Pushable, heavy hay bales
 - [x] Hidden east end out to the roundabout and shops; Pizza! and Pizza Delivery! awards
+- [x] Touch controls on phones (d-pad + pedals), landscape only, compact menus on short screens
 - [x] Secret Donut! award for three tight donuts on the field
 - [x] Map is a perfect rectangle, shown square-on on the title screen
 - [x] Detailed vehicle models: modern F1 car, Tesla, slammed 80s mini truck

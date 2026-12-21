@@ -42,6 +42,6 @@ license: MIT
 * [ADR-002 No satellite imagery in the game](decisions/adr-002-no-satellite-imagery.md) - Why the world is modelled, not photographed.
 * [ADR-003 Fixed top-down camera](decisions/adr-003-fixed-camera.md) - Camera does not rotate with the kart.
 * [ADR-004 Share card rendered on a 2D canvas](decisions/adr-004-share-card.md) - How the "screenshot" for sharing is made.
-* [ADR-005 Keyboard and gamepad only](decisions/adr-005-controls.md) - Input scope for v1.
+* [ADR-005 Keyboard and gamepad first, touch on phones](decisions/adr-005-controls.md) - Input scope for v1.
 * [ADR-006 OpenStreetMap outlines, school rectangle only, marked track](decisions/adr-006-osm-outlines-school-only.md) - Accuracy, what is shown, and how the lap is marked.
 * [ADR-007 Three vehicles with small stat differences](decisions/adr-007-vehicles.md) - F1 racer, Tesla, mini truck; picked before every race.

@@ -203,6 +203,7 @@ export class UI {
         <div class="panel">
           <h2>How to play</h2>
           <table class="controls-table">
+            <tr class="touch-only"><td>Touch</td><td>Left thumb: the d-pad steers (▲ also drives, ▼ brakes). Right thumb: Gas, Brake and Drift</td></tr>
             <tr><td>Drive</td><td><kbd>↑</kbd> or <kbd>W</kbd> · gamepad <kbd>RT</kbd> / <kbd>A</kbd></td></tr>
             <tr><td>Brake and reverse</td><td><kbd>↓</kbd> or <kbd>S</kbd> · <kbd>LT</kbd> / <kbd>B</kbd></td></tr>
             <tr><td>Steer</td><td><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> · left stick</td></tr>

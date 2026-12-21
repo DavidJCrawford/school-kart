@@ -12,6 +12,8 @@ export class Input {
   /** true when the last input came from a gamepad (for UI hints) */
   usingPad = false;
   throttleHeld = false;
+  /** on-screen touch controls write here (see ui/touch.ts) */
+  touch = { throttle: 0, brake: 0, steer: 0, drift: false };
 
   constructor() {
     addEventListener('keydown', e => {
@@ -30,6 +32,8 @@ export class Input {
 
   onUi(l: (a: UiAction) => void) { this.uiListeners.push(l); }
   onGame(l: (a: GameAction) => void) { this.gameListeners.push(l); }
+  /** Fire a game action from an on-screen button. */
+  emitGame(a: GameAction) { this.gameListeners.forEach(l => l(a)); }
 
   private k(...codes: string[]) { return codes.some(c => this.keys.has(c)); }
 
@@ -82,6 +86,10 @@ export class Input {
       if (dpad) steer = dpad;
       drift = drift || !!p.buttons[5]?.pressed || !!p.buttons[2]?.pressed;
     }
+    const t = this.touch;
+    throttle = Math.max(throttle, t.throttle); brake = Math.max(brake, t.brake);
+    if (t.steer) steer = t.steer;
+    drift = drift || t.drift;
     out.throttle = throttle; out.brake = brake; out.steer = Math.max(-1, Math.min(1, steer)); out.drift = drift;
     this.throttleHeld = throttle > 0.2;
     return out;

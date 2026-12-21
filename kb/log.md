@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-22
+* **Update**: [ADR-005](decisions/adr-005-controls.md) amended: touch controls (d-pad and pedals) on touch-first phones and tablets, landscape only.
+
 ## 2026-12-21
 * **Update**: Courts recoloured from saturated blue to the faded sage acrylic in the owner's photo.
 * **Update**: Secret Donut! award: three full turns in one direction, inside 18 m, on the field. Award stickers now have their own icons (pizza, scooter, donut).

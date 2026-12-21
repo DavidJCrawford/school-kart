@@ -8,6 +8,7 @@ import { buildWorld } from './game/world';
 import { buildFences } from './game/fences';
 import { Bales } from './game/bales';
 import { Cones } from './game/cones';
+import { TouchControls, goFullscreenLandscape, isTouchDevice, rotatePrompt } from './ui/touch';
 import { EastEnd, pizzaLid } from './game/east';
 import { FIELD_POLY, SCHOOL_POLY } from './game/site-data';
 import { pointInPolyPx, xToPx, zToPy } from './game/coords';
@@ -57,6 +58,12 @@ scene.add(particles.points, skids.mesh);
 particles.setScale(innerHeight * quality.ratio, FOV);
 
 const input = new Input();
+// phones and tablets: on-screen d-pad and pedals, and a prompt to hold the phone sideways
+const touch = isTouchDevice(params) ? new TouchControls(input) : null;
+if (touch) {
+  rotatePrompt();
+  matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) pause(); });
+}
 const sfx = new Sfx();
 const ui = new UI(input);
 ui.onClick = () => sfx.ui();
@@ -254,6 +261,7 @@ function toPicker() {
 
 function startRace() {
   sfx.unlock();
+  if (touch) void goFullscreenLandscape();
   ui.clear();
   hud?.destroy();
   buildKartViews();
@@ -472,6 +480,7 @@ function frame(now: number) {
   time += dt;
   quality.frame(rawMs);
   input.poll();
+  touch?.visible(mode === 'race');
 
   if ((mode === 'race') && race) {
     acc += dt;
