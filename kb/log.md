@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-21
+* **Update**: Secret Donut! award: three full turns in one direction, inside 18 m, on the field. Award stickers now have their own icons (pizza, scooter, donut).
 * **Update**: The pizza shop sign now reads DOMINO'S (owner's request; plain lettering, no logo).
 * **Create**: [The east end of Clarkin Rd](site/east-end.md): a hidden area revealed when driving east, with the roundabout, shops and the pizza side quest (two awards).
 * **Fix**: A forecourt corner sat about 8 m into Clarkin Rd; it now stops at the north footpath, and the road and footpaths are painted over the yards.

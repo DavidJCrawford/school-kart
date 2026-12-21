@@ -5,10 +5,11 @@ const TRACK_VERSION = 'v2';
 const key = (k: string) => `schoolkart.${k === 'profile' || k === 'awards' ? PROFILE_VERSION : TRACK_VERSION}.${k}`;
 
 /** Fun awards for side quests, kept forever (not reset with the track version). */
-export type AwardId = 'pizza' | 'delivery';
-export const AWARDS: Record<AwardId, { name: string; how: string }> = {
-  pizza: { name: 'Pizza!', how: "Drove up Clarkin Rd to Domino's at the roundabout" },
-  delivery: { name: 'Pizza Delivery!', how: 'Brought the pizza back to school' },
+export type AwardId = 'pizza' | 'delivery' | 'donut';
+export const AWARDS: Record<AwardId, { name: string; how: string; icon: string }> = {
+  pizza: { icon: '🍕', name: 'Pizza!', how: "Drove up Clarkin Rd to Domino's at the roundabout" },
+  delivery: { icon: '🛵', name: 'Pizza Delivery!', how: 'Brought the pizza back to school' },
+  donut: { icon: '🍩', name: 'Donut!', how: 'Did three tight donuts on the field' },
 };
 
 export interface Profile { nickname: string; kart: string; vehicle: VehicleId; ghost: boolean; muted: boolean; seenHelp: boolean }

@@ -38,6 +38,9 @@ All about 4.5-5 m long, low-poly, one merged mesh each plus four wheels, coloure
 ## Pizza side quest and awards
 Drive out of the map along Clarkin Rd (east) and the east end appears. Drive onto the pizza spot in front of the pizza shop for the **Pizza!** award; a pizza box then rides on your roof. Drive back into the school grounds with it for the **Pizza Delivery!** award. Each award pops up in big letters with a fanfare. Awards are kept on the device forever and shown as stickers on the title screen, and on the results screen of the race they were earned in. The race clock keeps running; the side quest costs time. Off the track the "Wrong way" banner is not shown.
 
+### Donut! (secret)
+On the field, keep turning the same way in a tight circle (inside an 18 m square, faster than 3 m/s) until the kart has turned three full times: **Donut!** award. At full lock the circle is about 5 m across and three turns take about 9 s. Turning the other way, leaving the field, slowing to a crawl or drifting wide starts the count again. It is not mentioned anywhere in the game until earned.
+
 ## Hay bales
 The round bales on the outside of tight field corners can be pushed anywhere. Each is a heavy body (3x the kart's mass) and hits are a momentum exchange, so they feel heavy:
 * ramming one at 20 m/s leaves the kart at about 2 m/s and sends the bale rolling about 3-5 m;

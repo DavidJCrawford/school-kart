@@ -9,7 +9,7 @@ import { buildFences } from './game/fences';
 import { Bales } from './game/bales';
 import { Cones } from './game/cones';
 import { EastEnd, pizzaLid } from './game/east';
-import { SCHOOL_POLY } from './game/site-data';
+import { FIELD_POLY, SCHOOL_POLY } from './game/site-data';
 import { pointInPolyPx, xToPx, zToPy } from './game/coords';
 import { DT, Kart, type Controls } from './game/physics';
 import { makeKart, kartById, vehicleById, vehicleThumbs, type KartView, type VehicleId } from './game/kart-model';
@@ -68,6 +68,33 @@ type PizzaState = 'none' | 'carrying' | 'delivered';
 let pizza: PizzaState = 'none';
 let raceAwards: AwardId[] = [];
 let shownWrongWay = false;
+/**
+ * Donut detector: heading turned in one direction while the kart stays on the field inside a
+ * small area. Three full turns (and the kart moving, not crawling) earns the Donut! award.
+ */
+const DONUT_TURNS = 3, DONUT_SPAN = 18, DONUT_MIN_SPEED = 3;
+const donut = { turn: 0, lastHeading: 0, minX: 0, maxX: 0, minZ: 0, maxZ: 0, active: false, done: false };
+function resetDonut() { donut.turn = 0; donut.active = false; }
+function trackDonut() {
+  if (donut.done) return;
+  const onField = pointInPolyPx(xToPx(kart.x), zToPy(kart.z), FIELD_POLY);
+  if (!onField || kart.speed < DONUT_MIN_SPEED) { resetDonut(); return; }
+  if (!donut.active) {
+    Object.assign(donut, { active: true, turn: 0, lastHeading: kart.heading, minX: kart.x, maxX: kart.x, minZ: kart.z, maxZ: kart.z });
+    return;
+  }
+  let d = kart.heading - donut.lastHeading;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  donut.lastHeading = kart.heading;
+  // turning the other way starts a new count
+  if (donut.turn !== 0 && Math.sign(d) !== Math.sign(donut.turn) && Math.abs(d) > 1e-4) { resetDonut(); return; }
+  donut.turn += d;
+  donut.minX = Math.min(donut.minX, kart.x); donut.maxX = Math.max(donut.maxX, kart.x);
+  donut.minZ = Math.min(donut.minZ, kart.z); donut.maxZ = Math.max(donut.maxZ, kart.z);
+  // too big a circle: start counting again from here
+  if (donut.maxX - donut.minX > DONUT_SPAN || donut.maxZ - donut.minZ > DONUT_SPAN) { resetDonut(); return; }
+  if (Math.abs(donut.turn) >= DONUT_TURNS * Math.PI * 2) { donut.done = true; award('donut'); }
+}
 const pizzaBox = (() => {
   const lid = new THREE.CanvasTexture(pizzaLid());
   lid.colorSpace = THREE.SRGBColorSpace;
@@ -89,17 +116,20 @@ function award(id: AwardId) {
   const fresh = store.addAward(id);
   sfx.fanfare();
   hud?.big(AWARDS[id].name, true, 2200);
-  hud?.banner(id === 'pizza' ? (fresh ? 'Award unlocked! Now deliver it to school' : 'Now deliver it to school!') : fresh ? 'Award unlocked!' : 'Delivered!', false, 3200);
+  hud?.banner(id === 'pizza' ? (fresh ? 'Award unlocked! Now deliver it to school' : 'Now deliver it to school!') : fresh ? 'Award unlocked!' : id === 'delivery' ? 'Delivered!' : 'Sweet!', false, 3200);
 }
 function resetSideQuests() {
   pizza = 'none';
   raceAwards = [];
   shownWrongWay = false;
+  resetDonut();
+  donut.done = false;
   carryPizza(false);
   east.reset();
 }
 /** Reveal the east end, pick up the pizza at the shops, deliver it to school. */
 function sideQuests() {
+  trackDonut();
   if (!east.revealed && east.near(kart.x, kart.z)) east.reveal();
   if (east.revealed && pizza === 'none' && Math.hypot(kart.x - east.pizzaSpot.x, kart.z - east.pizzaSpot.z) < 4.5) {
     pizza = 'carrying';
